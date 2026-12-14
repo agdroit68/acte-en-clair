@@ -390,7 +390,7 @@ const ACTES=[
  delais:[['15 jours ouvrables','Blocage des comptes. C\'est aussi le délai pour apporter à la banque les justificatifs des sommes insaisissables.'],['8 jours',"Délai du commissaire de justice pour vous remettre la dénonciation, après la saisie."],['1 mois',"Votre délai pour contester, à partir de la remise de l'acte."],['Le jour même','Lettre recommandée au commissaire de justice après l\'assignation (ou le premier jour ouvrable suivant).'],['15 jours',"Appel de la décision du juge de l'exécution."]],
  calc:{question:"Quel jour l'acte vous a-t-il été remis ?",resultat:'Dernier jour pour contester',modes:[['mois',1,'1 mois']]},
  todo:["Trouver la date limite sur l'acte et la noter","Vérifier le montant réclamé dans le décompte","Apporter à la banque les justificatifs des sommes insaisissables","Appeler le 30 39 ou un point-justice en cas de doute","Si je conteste : contacter un avocat ou un commissaire de justice sans attendre"],
- video:{src:'media/sa-02.mp4',poster:'media/sa-02.jpg',duree:'2 min 55',titre:'Saisie sur votre compte : 1 mois pour agir'},
+ video:{src:'media/sa-02.mp4?v=2',poster:'media/sa-02.jpg',duree:'2 min 55',titre:'Saisie sur votre compte : 1 mois pour agir'},
  sources:[["Code des procédures civiles d'exécution, art. L. 121-4, L. 162-1, L. 162-2, L. 211-2, L. 211-4, L. 211-5, R. 121-6, R. 121-7, R. 211-3, R. 211-6, R. 211-10, R. 211-11 et R. 211-13"],["Code de procédure civile, art. 641 et 642 (calcul des délais)"],["Service-public.gouv.fr, « Saisie sur compte bancaire » (vérifié le 1er avril 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F1750'],JEX_SRC,FRAIS_SRC]},
 
 {code:'SR-01',cat:'salaire',titre:'Commandement de payer avant saisie sur salaire',aka:['saisie des rémunérations','saisie sur salaire','salaire','employeur','paie','commandement de payer aux fins de saisie des remunerations','pension','retraite'],
@@ -613,7 +613,7 @@ function dessinerFiche(a){
       ${a.calc.modes[0][0]!=='treve'?`<label class="coche" for="calc-alsace"><input type="checkbox" id="calc-alsace"> ${typo("J'habite en Alsace ou en Moselle")}</label>`:''}</div>
       <output id="calc-out" for="calc-date"></output>
       <p class="mention">${typo(a.calc.modes[0][0]==='treve'?"Estimation. Le juge a pu réduire ou supprimer le délai de 2 mois, et la trêve hivernale connaît des exceptions. La date écrite sur votre acte fait foi.":"Estimation selon les articles 641 et 642 du code de procédure civile : si le délai finit un samedi, un dimanche ou un jour férié, il est reporté au premier jour ouvrable suivant. La date écrite sur votre acte fait foi.")}</p></div>`:'';
-  const film=a.video?`<figure class="film"><video controls preload="metadata" playsinline poster="${a.video.poster}" aria-label="${esc(a.video.titre)}"><source src="${a.video.src}" type="video/mp4"></video><figcaption>${typo(esc('La vidéo récap · '+a.video.duree+' · sous-titrée, sans voix'))}</figcaption></figure>`:'';
+  const film=a.video?`<figure class="film"><video controls preload="metadata" playsinline poster="${a.video.poster}" aria-label="${esc(a.video.titre)}"><source src="${a.video.src}" type="video/mp4"></video><figcaption>${typo(esc('La vidéo récap · '+a.video.duree+' · avec voix off et sous-titres'))}</figcaption></figure>`:'';
   $('#fiche').innerHTML=`
   <div class="console entete${a.video?' avec-video':''}">
     <div class="tete"><div class="ligne"><span class="badge code">${a.code}</span><span class="cat">${catNom(a.cat)}</span></div>
