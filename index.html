@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%230B8A7A'/%3E%3Cpath d='M12 8.5h10.5L29 15v15a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2v-19.500a2 2 0 0 1 2-2z' fill='%23fff'/%3E%3Crect x='13.500' y='18.500' width='12' height='3' rx='1.500' fill='%23E8432F'/%3E%3Ccircle cx='31.500' cy='8.500' r='5' fill='%23FFC83D'/%3E%3C/svg%3E">
+<title>Acte en clair</title>
+<meta name="claude:search" content="Acte en clair est un site d'information qui explique les actes de commissaire de justice reçus par un débiteur : saisie sur compte, saisie sur salaire, saisie de meubles, injonction de payer, jugement, expulsion. On tape le code ou le titre de son acte et on lit une fiche : délais, options, contestation, avocat, frais, risques, avec un calculateur de date limite, un lexique et une vidéo. Prototype étudiant de legal design, interface claire aux halos colorés.">
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Figtree";src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/mono.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{ /* Guichet lumineux : fond laiteux, halos flous, deux « consoles » sombres (recherche, en-tête de fiche) où se concentre l'éclat */
+  --bg:#EEF2F1; --surface:rgba(255,255,255,.88); --ink:#1B1A2B; --muted:#474659; --line:rgba(27,26,43,.12);
+  --brand:#0B8A7A; --brand-ink:#075E54; --hot:#E8432F; --sun:#FFC83D; --night:#17162A;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,"Segoe UI",sans-serif; --f-body:"Figtree",ui-sans-serif,system-ui,"Segoe UI",sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:22px; --shadow:0 18px 50px -22px rgba(27,26,43,.3); color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:100%;scroll-behavior:smooth;-webkit-text-size-adjust:100%} html.grand{font-size:115%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1.0625rem/1.6 var(--f-body);overflow-x:hidden}
+p,li,dd,td{text-wrap:pretty}
+h1,h2,h3{font-family:var(--f-display);line-height:1.08;margin:0;text-wrap:balance;letter-spacing:-.02em} p{margin:0}
+a{color:var(--brand-ink)} button,input,select{font:inherit;color:inherit} img,video,svg{max-width:100%}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:8px}
+.wrap{width:min(1160px,100% - 32px);margin-inline:auto}
+.glass{background:var(--surface);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.85);border-radius:var(--r);box-shadow:var(--shadow)}
+.code{font-family:var(--f-mono);font-weight:600;letter-spacing:.04em;white-space:nowrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.aura{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aura i{position:absolute;border-radius:50%;animation:derive 26s ease-in-out infinite alternate}
+.aura i:nth-child(1){width:70vmax;height:70vmax;left:-24vmax;top:-30vmax;background:radial-gradient(closest-side,rgba(112,224,200,.75),transparent)}
+.aura i:nth-child(2){width:58vmax;height:58vmax;right:-22vmax;top:4vmax;background:radial-gradient(closest-side,rgba(255,203,140,.75),transparent);animation-delay:-9s}
+.aura i:nth-child(3){width:60vmax;height:60vmax;left:16vmax;bottom:-34vmax;background:radial-gradient(closest-side,rgba(255,170,155,.6),transparent);animation-delay:-17s}
+@keyframes derive{to{transform:translate3d(4vmax,3vmax,0) scale(1.08)}}
+.top{position:sticky;top:0;z-index:30;padding:10px 0;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.top .bar{display:flex;align-items:center;gap:12px;padding:8px 10px 8px 12px;border-radius:999px;background:rgba(255,255,255,.96)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font:800 1.2rem/1 var(--f-display);letter-spacing:-.02em;margin-right:auto}
+.brand svg{width:36px;height:36px;flex:none;filter:drop-shadow(0 6px 12px rgba(11,138,122,.4))}
+.brand em{font-style:normal;color:var(--brand)}
+.proto{font-size:.78rem;font-weight:700;color:var(--muted);border:1.5px dashed var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.nav{display:flex;gap:4px}
+.nav a,.nav button{border:0;background:transparent;border-radius:999px;padding:9px 14px;font-weight:700;font-size:.95rem;text-decoration:none;color:var(--ink);cursor:pointer}
+.nav a:hover,.nav button:hover{background:rgba(27,26,43,.07)}
+.nav button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.proto-m{display:none;margin:0 0 4px;text-align:center;font-size:.78rem;font-weight:700;color:var(--muted)}
+@media (max-width:760px){.proto{display:none}.proto-m{display:block}.nav a,.nav button{padding:8px 10px;font-size:.9rem}.brand{font-size:1.05rem}.brand svg{width:32px;height:32px}}
+</style>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
+<header class="top">
+  <div class="wrap"><div class="bar glass">
+    <a class="brand" href="#accueil" aria-label="Acte en clair, accueil">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17BFA6"/><stop offset="1" stop-color="#075E54"/></linearGradient></defs><rect width="40" height="40" rx="12" fill="url(#eg)"/><path d="M12 8.5h10.5L29 15v15a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V10.500a2 2 0 0 1 2-2z" fill="#fff"/><path d="M22.5 8.5V15H29z" fill="#BFE9E2"/><rect x="13.500" y="18.500" width="12" height="3" rx="1.5" fill="#E8432F"/><rect x="13.500" y="24" width="8.500" height="2.400" rx="1.200" fill="#AEB7C2"/><circle cx="31.500" cy="8.500" r="5" fill="#FFC83D" stroke="#fff" stroke-width="1.500"/></svg>
+      <span>Acte <em>en clair</em></span>
+    </a>
+    <span class="proto">Prototype étudiant · site non officiel</span>
+    <nav class="nav" aria-label="Navigation">
+      <a href="#lexique">Lexique</a>
+      <a href="#aide">Aide</a>
+      <button type="button" id="taille" aria-pressed="false" title="Agrandir le texte">A+</button>
+    </nav>
+  </div></div>
+</header>
+<p class="proto-m">Prototype étudiant · site non officiel</p>
+
+<main id="app">
+
+<!-- ====================== ACCUEIL ====================== -->
+<section id="vue-accueil">
+<style>
+.console{position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:#fff;border-radius:34px;box-shadow:0 30px 80px -30px rgba(23,22,42,.7)}
+.console::before{content:"";position:absolute;inset:-25%;z-index:-1;filter:blur(30px);animation:halo 16s ease-in-out infinite alternate;background:
+  radial-gradient(38% 46% at 14% 22%,rgba(23,191,166,.85),transparent 70%),
+  radial-gradient(30% 40% at 88% 12%,rgba(232,67,47,.7),transparent 70%),
+  radial-gradient(36% 44% at 72% 96%,rgba(255,200,61,.5),transparent 70%)}
+.console::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(23,22,42,.35),rgba(23,22,42,.72))}
+@keyframes halo{to{transform:rotate(8deg) scale(1.12)}}
+.hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:28px;align-items:center;padding:clamp(22px,4.5vw,56px);margin-top:8px}
+.hero>*{min-width:0}
+.hero .eyebrow{display:inline-block;font-weight:700;font-size:.95rem;color:#CFF5EE;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;margin-bottom:18px}
+.hero h1{font-size:clamp(2.3rem,6.2vw,4.6rem);font-weight:800;letter-spacing:-.035em}
+.hero h1 span{color:var(--sun);text-shadow:0 0 34px rgba(255,200,61,.55)}
+.hero .lead{margin-top:16px;max-width:34ch;font-size:1.2rem;color:#F1F0F8}
+.chercher{margin-top:26px;position:relative}
+.chercher label{display:block;font-weight:700;font-size:.92rem;color:#CFF5EE;margin-bottom:8px}
+.champ{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 8px 6px 18px;transition:border-color .2s,box-shadow .2s,background .2s}
+.champ:focus-within{background:rgba(255,255,255,.16);border-color:var(--sun);box-shadow:0 0 0 5px rgba(255,200,61,.22),0 0 70px rgba(255,200,61,.4)}
+.champ svg{flex:none;width:24px;height:24px;opacity:.85}
+.champ input{flex:1;min-width:0;border:0;background:transparent;outline:0;color:#fff;font:600 1.2rem/1.2 var(--f-body);padding:14px 0}
+.champ input::placeholder{color:rgba(255,255,255,.62);font-weight:500}
+.champ button{flex:none;border:0;border-radius:14px;background:var(--sun);color:var(--ink);font-weight:800;padding:13px 18px;cursor:pointer}
+.champ button:hover{filter:brightness(1.06)}
+.essais{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;font-size:.95rem;color:#DCDBE8}
+.essais button{border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:#fff;border-radius:999px;padding:5px 12px;font-weight:700;font-size:.9rem;cursor:pointer}
+.essais button:hover{background:rgba(255,255,255,.18)}
+.resultats{margin-top:12px;display:grid;gap:8px}
+.resultats a,.resultats div.r{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 14px}
+.resultats a:hover,.resultats a.premier{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.5)}
+.resultats .code{background:var(--sun);color:var(--ink);border-radius:9px;padding:3px 8px;font-size:.9rem}
+.resultats b{font-weight:700;flex:1;min-width:0;line-height:1.25} .resultats small{color:#D9D8E8;font-weight:600;white-space:nowrap}
+@media (max-width:560px){.resultats a,.resultats div.r{flex-wrap:wrap}.resultats small{flex-basis:100%}}
+.resultats .vide{color:#E4E3F0;font-weight:600;padding:6px 2px}
+.montre{position:relative;justify-self:center;width:min(300px,100%)}
+.montre svg{display:block;width:100%;height:auto;filter:drop-shadow(0 30px 40px rgba(0,0,0,.45))}
+.montre figcaption{margin-top:12px;text-align:center;font-size:.92rem;color:#D9D8E8;font-weight:600}
+@media (max-width:860px){.hero{grid-template-columns:1fr}.montre{display:none}.champ button span{display:none}.champ input{font-size:1.05rem}}
+</style>
+<div class="wrap">
+  <div class="console hero">
+    <div>
+      <span class="eyebrow">Vous avez reçu un acte de commissaire de justice ?</span>
+      <h1>Tapez son code. <span>On vous l'explique.</span></h1>
+      <p class="lead">Ce que dit l'acte, vos délais, vos options et comment contester. En langage clair.</p>
+      <form class="chercher" id="form-recherche" autocomplete="off">
+        <label for="q">Le code ou le titre de votre acte</label>
+        <div class="champ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.500-3.500"/></svg>
+          <input id="q" name="q" type="search" inputmode="search" placeholder="SA-02, saisie sur salaire, injonction…" aria-describedby="aide-q" aria-controls="resultats">
+          <button type="submit" aria-label="Ouvrir la fiche"><span>Ouvrir </span>→</button>
+        </div>
+        <div class="essais" id="aide-q">Essayez : <button type="button" data-q="SA-02">SA-02</button><button type="button" data-q="salaire">salaire</button><button type="button" data-q="injonction de payer">injonction de payer</button><button type="button" data-q="expulsion">expulsion</button></div>
+        <div class="resultats" id="resultats" aria-live="polite"></div>
+      </form>
+    </div>
+    <figure class="montre" aria-label="Le code figure sur l'étiquette collée sur l'acte">
+      <svg viewBox="0 0 300 380" role="img" aria-label="Un acte avec une étiquette portant un QR code et le code SA-02">
+        <g transform="rotate(-5 150 190)">
+          <rect x="34" y="24" width="232" height="328" rx="16" fill="#fff"/>
+          <rect x="58" y="54" width="92" height="12" rx="6" fill="#1B1A2B"/>
+          <g fill="#D5D9E0"><rect x="58" y="150" width="184" height="8" rx="4"/><rect x="58" y="168" width="170" height="8" rx="4"/><rect x="58" y="186" width="184" height="8" rx="4"/><rect x="58" y="222" width="150" height="8" rx="4"/><rect x="58" y="240" width="184" height="8" rx="4"/><rect x="58" y="258" width="120" height="8" rx="4"/><rect x="58" y="294" width="184" height="8" rx="4"/><rect x="58" y="312" width="96" height="8" rx="4"/></g>
+          <rect x="58" y="204" width="184" height="10" rx="5" fill="#E8432F" opacity=".9"/>
+          <g transform="translate(150 78)">
+            <rect width="104" height="58" rx="12" fill="#FFC83D"/>
+            <g fill="#1B1A2B"><rect x="10" y="10" width="14" height="14" rx="3"/><rect x="28" y="10" width="6" height="6"/><rect x="38" y="10" width="10" height="14" rx="3"/><rect x="10" y="28" width="6" height="6"/><rect x="20" y="28" width="14" height="6"/><rect x="38" y="28" width="6" height="6"/><rect x="10" y="38" width="14" height="10" rx="3"/><rect x="28" y="40" width="6" height="8"/><rect x="38" y="38" width="10" height="10" rx="3"/></g>
+            <text x="76" y="27" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="600" font-size="13" fill="#1B1A2B">SA</text>
+            <text x="76" y="45" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="600" font-size="13" fill="#1B1A2B">-02</text>
+          </g>
+          <circle cx="202" cy="107" r="50" fill="none" stroke="#FFC83D" stroke-width="3" stroke-dasharray="4 9" stroke-linecap="round" opacity=".9"/>
+        </g>
+      </svg>
+      <figcaption>Le code figure sur l'étiquette de l'acte, à côté du QR code.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<style>
+.bloc{padding:clamp(34px,6vw,64px) 0 0}
+.bloc>.wrap>h2{font-size:clamp(1.7rem,3.6vw,2.6rem);font-weight:800}
+.bloc .sous{color:var(--muted);margin-top:8px;max-width:60ch}
+.filtres{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 6px;scrollbar-width:none} .filtres::-webkit-scrollbar{display:none}
+.filtres button{flex:none;border:1.5px solid var(--line);background:rgba(255,255,255,.6);border-radius:999px;padding:8px 15px;font-weight:700;cursor:pointer;white-space:nowrap}
+.filtres button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;margin-top:14px}
+.ticket{position:relative;display:grid;grid-template-columns:auto 1fr;gap:0;text-decoration:none;color:var(--ink);overflow:hidden;transition:transform .18s,box-shadow .18s}
+a.ticket:hover{transform:translateY(-3px);box-shadow:0 26px 60px -24px rgba(11,138,122,.55)}
+.ticket .talon{display:grid;place-items:center;writing-mode:vertical-rl;transform:rotate(180deg);background:var(--night);color:var(--sun);padding:14px 10px;font-size:1rem;border-right:2px dashed rgba(255,255,255,.35)}
+.ticket .corps{padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.ticket .cat{font-size:.84rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--brand-ink)}
+.ticket h3{font-size:1.28rem;font-weight:700;letter-spacing:-.015em}
+.ticket p{font-size:1rem;color:var(--muted);line-height:1.5}
+.ticket .pied{display:flex;align-items:center;gap:8px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
+.pilule{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 11px;font-weight:800;font-size:.92rem;background:rgba(232,67,47,.12);color:#B02A1A}
+.pilule::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 4px rgba(232,67,47,.2)}
+.pilule.calme{background:rgba(11,138,122,.12);color:var(--brand-ink)} .pilule.calme::before{background:var(--brand);box-shadow:0 0 0 4px rgba(11,138,122,.2)}
+.ticket .va{margin-left:auto;font-weight:800;color:var(--brand-ink)}
+.ticket.bientot{box-shadow:none;background:rgba(255,255,255,.5);border:1.5px dashed var(--line)} .ticket.bientot h3,.ticket.bientot .cat{color:var(--muted)} .ticket.bientot .talon{background:#77768A;color:#fff}
+.ticket .etiq{font-size:.9rem;font-weight:800;border:1.5px dashed var(--line);border-radius:999px;padding:3px 10px;color:var(--muted)}
+.etapes3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px}
+.etapes3 li{list-style:none;padding:18px;display:grid;gap:6px}
+.etapes3 b{font:800 2.4rem/1 var(--f-display);color:var(--brand)}
+.etapes3 strong{font:700 1.15rem/1.2 var(--f-display)}
+.etapes3 span{color:var(--muted);font-size:1rem}
+@media (max-width:760px){.etapes3{grid-template-columns:1fr}.grille{grid-template-columns:1fr}}
+</style>
+<div class="bloc"><div class="wrap">
+  <h2>Comment ça marche</h2>
+  <ol class="etapes3" style="padding:0;margin-bottom:0">
+    <li class="glass"><b>1</b><strong>Repérez le code</strong><span>Il est sur l'étiquette de l'acte. Pas de code ? Tapez le titre écrit en haut de l'acte.</span></li>
+    <li class="glass"><b>2</b><strong>Ouvrez la fiche</strong><span>L'essentiel d'abord : votre délai, le juge, l'avocat, les frais.</span></li>
+    <li class="glass"><b>3</b><strong>Agissez à temps</strong><span>Regardez la vidéo, calculez votre date limite, cochez vos prochaines étapes.</span></li>
+  </ol>
+</div></div>
+
+<div class="bloc" id="catalogue"><div class="wrap">
+  <h2>Tous les actes</h2>
+  <p class="sous">Sept fiches sont rédigées et vérifiées. Les autres sont annoncées : elles arriveront avec les prochaines versions.</p>
+  <div class="filtres" id="filtres" role="group" aria-label="Filtrer par catégorie"></div>
+  <div class="grille" id="grille"></div>
+</div></div>
+
+<style>
+.aides{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-top:20px}
+.aide{padding:20px;display:grid;gap:8px;align-content:start}
+.aide h3{font-size:1.25rem;font-weight:700}
+.aide .gros{font:800 2.3rem/1 var(--f-display);color:var(--brand);letter-spacing:-.02em}
+.aide p{color:var(--muted);font-size:1rem}
+.aide a{font-weight:700}
+</style>
+<div class="bloc" id="bloc-aide"><div class="wrap">
+  <h2>Se faire aider, gratuitement</h2>
+  <p class="sous">Vous n'avez pas à comprendre seul. Ces interlocuteurs répondent à vos questions.</p>
+  <div class="aides">
+    <div class="aide glass"><h3>Point-justice</h3><div class="gros">30 39</div><p>Appel gratuit. Des professionnels vous informent sur vos droits, près de chez vous.</p></div>
+    <div class="aide glass"><h3>Aide juridictionnelle</h3><div class="gros">12 957 €</div><p>Revenu fiscal de référence maximal pour une aide totale en 2026 (personne seule). Aide partielle jusqu'à 19 433 €. À demander avant la fin de votre délai.</p><a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F18074" target="_blank" rel="noopener">Voir les conditions</a></div>
+    <div class="aide glass"><h3>Le commissaire de justice</h3><p>Ses coordonnées figurent sur l'acte. Il peut vous expliquer l'acte et étudier un échéancier avec le créancier. Discuter n'arrête pas les délais.</p></div>
+    <div class="aide glass"><h3>Trop de dettes ?</h3><p>Le dossier de surendettement se dépose à la Banque de France. Quand le dossier est déclaré recevable, les saisies sont en principe suspendues.</p><p><b>Logement :</b> l'ADIL de votre département conseille gratuitement. Urgence hébergement : le 115.</p></div>
+  </div>
+</div></div>
+</section>
+
+<!-- ====================== FICHE ====================== -->
+<section id="vue-fiche" hidden>
+<style>
+.retour{display:inline-flex;align-items:center;gap:8px;margin:10px 0 12px;font-weight:700;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.6);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+.entete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(18px,4vw,44px);align-items:center;padding:clamp(22px,4vw,46px)}
+.entete .ligne{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.entete .badge{background:var(--sun);color:var(--ink);border-radius:12px;padding:6px 12px;font-size:1.05rem;box-shadow:0 0 30px rgba(255,200,61,.5)}
+.entete .cat{font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;color:#BFF0E7}
+.entete h1{font-size:clamp(1.9rem,5vw,3.5rem);font-weight:800;letter-spacing:-.03em}
+.entete .bref{margin-top:14px;font-size:1.2rem;line-height:1.45;color:#EDECF6;max-width:46ch}
+.cadran{position:relative;width:clamp(150px,22vw,210px);aspect-ratio:1;display:grid;place-items:center;text-align:center}
+.cadran svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 16px rgba(255,200,61,.6))}
+.cadran .arc{stroke-dasharray:339.3;stroke-dashoffset:78;animation:arc 1.4s .15s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes arc{from{stroke-dashoffset:339.3}}
+.cadran b{display:block;font:800 clamp(1.7rem,3.4vw,2.5rem)/1 var(--f-display);letter-spacing:-.03em}
+.cadran span{display:block;font-size:.9rem;font-weight:700;color:#D9D8E8;margin-top:4px;max-width:12ch;margin-inline:auto;line-height:1.25;color:#ECEBF5}
+.reperes{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:6px}
+.repere{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:13px 14px;display:grid;gap:2px;align-content:start}
+.repere small{font-weight:800;font-size:.82rem;text-transform:uppercase;letter-spacing:.05em;color:#BFF0E7}
+.repere b{font:700 1.18rem/1.2 var(--f-display)} .repere span{font-size:.98rem;color:#ECEBF5;line-height:1.4}
+.entete.avec-video{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);grid-template-areas:"tete film" "cadran film" "reperes reperes"}
+.entete.avec-video .tete{grid-area:tete;align-self:end}
+.entete.avec-video .film{grid-area:film;align-self:center}
+.entete.avec-video .cadran{grid-area:cadran;justify-self:start;align-self:start;width:132px}
+.entete.avec-video .cadran b{font-size:1.55rem} .entete.avec-video .cadran span{font-size:.85rem}
+.film{margin:0;min-width:0}
+.film video{display:block;width:100%;aspect-ratio:16/9;border-radius:18px;background:#000;border:1px solid rgba(255,255,255,.24);box-shadow:0 26px 60px -22px rgba(0,0,0,.75),0 0 0 6px rgba(255,255,255,.05)}
+.film figcaption{margin-top:10px;font-size:.97rem;font-weight:600;color:#DCDBE8}
+.video-bientot{display:inline-block;margin-top:14px;font-size:.92rem;font-weight:700;color:#DCDBE8;border:1.5px dashed rgba(255,255,255,.35);border-radius:999px;padding:4px 13px}
+@media (max-width:860px){.entete.avec-video{grid-template-columns:minmax(0,1fr);grid-template-areas:"tete" "film" "cadran" "reperes"}.entete.avec-video .cadran{width:124px}}
+@media (max-width:860px){.entete{grid-template-columns:1fr}.cadran{justify-self:start;width:150px}.reperes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.reperes{grid-template-columns:minmax(0,1fr)}}
+.onglets{position:sticky;top:68px;z-index:20;margin:10px 0 0;padding:4px 0 6px;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:0 0 28px 28px}
+.onglets .rail{display:flex;gap:6px;overflow-x:auto;padding:7px;border-radius:999px;scrollbar-width:none;background:rgba(255,255,255,.96)} .onglets .rail::-webkit-scrollbar{display:none}
+.onglets button{flex:none;border:0;background:transparent;border-radius:999px;padding:8px 14px;font-weight:700;font-size:1rem;cursor:pointer;white-space:nowrap}
+.onglets button:hover{background:rgba(27,26,43,.07)} .onglets button.actif{background:var(--ink);color:#fff}
+.colonnes{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start;margin-top:12px}
+@media (max-width:980px){.colonnes{grid-template-columns:minmax(0,1fr)}}
+.pile{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;min-width:0}
+.pas,.frise,.delais,.resultats,.bord{grid-template-columns:minmax(0,1fr)}
+.sec{padding:clamp(18px,3vw,30px);scroll-margin-top:136px}
+.sec>small{display:block;font-weight:800;font-size:.86rem;text-transform:uppercase;letter-spacing:.05em;color:var(--brand-ink);margin-bottom:6px}
+.sec>h2{font-size:clamp(1.45rem,2.8vw,2rem);font-weight:800;margin-bottom:14px}
+.sec p{max-width:64ch} .sec p+p{margin-top:14px}
+.points{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:64ch}
+.points li{position:relative;padding-left:26px}
+.points li::before{content:"";position:absolute;left:4px;top:.6em;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.astuce{font-size:.95rem;color:var(--muted)}
+.term{cursor:help;font-weight:600;text-decoration:underline dotted 2px var(--brand);text-underline-offset:4px;border-radius:4px}
+.term:hover{background:rgba(11,138,122,.14)}
+.chercher-acte{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:16px}
+.chercher-acte div{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:rgba(255,255,255,.55)}
+.chercher-acte b{display:block;font:700 1.05rem/1.25 var(--f-display)} .chercher-acte span{font-size:1rem;color:var(--muted)}
+.frise{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.frise li{position:relative;padding:0 0 24px 34px}
+.frise li::before{content:"";position:absolute;left:9px;top:8px;bottom:-8px;width:2px;background:var(--line)} .frise li:last-child::before{display:none} .frise li:last-child{padding-bottom:0}
+.frise li::after{content:"";position:absolute;left:2px;top:5px;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--brand)}
+.frise .quand{font-weight:800;font-size:.88rem;text-transform:uppercase;letter-spacing:.04em;color:var(--brand-ink)}
+.frise b{display:block;font:700 1.18rem/1.25 var(--f-display);margin:2px 0} .frise p{color:#33324A;font-size:1rem}
+.frise li.ici::after{background:var(--hot);border-color:#fff;box-shadow:0 0 0 5px rgba(232,67,47,.25),0 0 24px rgba(232,67,47,.7);animation:pouls 1.8s ease-in-out infinite}
+.frise li.ici .quand{color:#B02A1A} .frise li.ici .quand::after{content:"Vous êtes ici";margin-left:8px;background:var(--hot);color:#fff;border-radius:999px;padding:2px 9px;letter-spacing:0;text-transform:none;font-size:.78rem}
+@keyframes pouls{50%{box-shadow:0 0 0 9px rgba(232,67,47,.1),0 0 34px rgba(232,67,47,.9)}}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+.option{border-radius:18px;padding:15px 16px;background:rgba(255,255,255,.6);border:1.5px solid var(--line);display:grid;gap:6px;align-content:start}
+.option small{font-weight:800;font-size:.84rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.option b{font:700 1.2rem/1.2 var(--f-display)} .option p{font-size:1rem;color:#33324A}
+.option:nth-child(1){border-color:rgba(27,26,43,.2)} .option.fort{background:var(--night);color:#fff;border-color:var(--night)} .option.fort small{color:var(--sun)} .option.fort p{color:#F1F0F8} .option.fort .term{text-decoration-color:var(--sun)}
+.pas{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px;counter-reset:pas}
+.pas li{counter-increment:pas;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:start;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.6);border:1.5px solid var(--line)}
+.pas li::before{content:counter(pas);grid-row:1/4;font:800 2.1rem/1 var(--f-display);color:var(--brand);min-width:1.2ch}
+.pas b{font:700 1.12rem/1.25 var(--f-display)} .pas p{font-size:1rem;color:#33324A}
+.alerte{justify-self:start;display:inline-flex;gap:6px;align-items:center;font-weight:800;font-size:.92rem;line-height:1.3;color:#fff;background:var(--hot);border-radius:12px;padding:5px 12px;margin-top:6px}
+.note{margin-top:16px;border-left:4px solid var(--sun);background:rgba(255,200,61,.18);border-radius:0 14px 14px 0;padding:16px 18px;font-size:1rem}
+.note .points{max-width:none} .note .points li::before{background:#B87A00}
+.tableau{width:100%;border-collapse:collapse;font-size:1rem}
+.tableau th{text-align:left;font-weight:800;font-size:.84rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:0 10px 8px 0}
+.tableau td{padding:11px 10px 11px 0;border-top:1px solid var(--line);vertical-align:top}
+.tableau td:nth-child(2){font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--brand-ink)} .tableau td:nth-child(3){color:var(--muted);font-size:.98rem}
+.defile{overflow-x:auto}
+@media (max-width:620px){.tableau thead{display:none}.tableau tr{display:grid;padding:10px 0;border-top:1px solid var(--line)}.tableau td{border:0;padding:1px 0}.tableau td:nth-child(2){white-space:normal}}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.duo>div{border-radius:18px;padding:16px;background:rgba(255,255,255,.6);border:1.5px solid var(--line)}
+.duo>div:first-child{border-color:rgba(232,67,47,.45);background:rgba(232,67,47,.06)}
+.duo h3{font-size:1.15rem;font-weight:700;margin-bottom:8px}
+.duo ul{margin:0;padding-left:1.1em;display:grid;gap:11px;font-size:1rem}
+.delais{display:grid;gap:8px}
+.delais div{display:grid;grid-template-columns:minmax(120px,210px) 1fr;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)} .delais div:first-child{border-top:0}
+.delais b{font:700 1.08rem/1.2 var(--f-display);color:#B02A1A} .delais span{color:#33324A;font-size:1rem}
+@media (max-width:520px){.delais div{grid-template-columns:1fr;gap:2px}}
+.calc{margin-top:18px;border-radius:20px;padding:18px;color:#fff}
+.calc h3{font-size:1.25rem;font-weight:700} .calc label{display:block;font-weight:700;font-size:1rem;color:#CFF5EE;margin:12px 0 6px}
+.calc .ligne{display:flex;flex-wrap:wrap;gap:10px;align-items:center} .calc .ligne>*{min-width:0}
+.calc select{text-overflow:ellipsis}
+.calc input[type=date],.calc select{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.3);border-radius:12px;padding:10px 12px;color:#fff;color-scheme:dark;font-weight:700;max-width:100%}
+.calc .coche{display:flex;align-items:center;gap:8px;font-size:1rem;color:#E4E3F0;font-weight:600;margin:0}
+.calc .coche input{width:20px;height:20px;accent-color:var(--sun)}
+.calc output{display:block;margin-top:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22)}
+.calc output small{display:block;font-weight:800;font-size:.84rem;text-transform:uppercase;letter-spacing:.05em;color:#BFF0E7}
+.calc output b{display:block;font:800 clamp(1.35rem,3.4vw,1.9rem)/1.15 var(--f-display);color:var(--sun);text-shadow:0 0 26px rgba(255,200,61,.45);margin-top:3px}
+.calc output span{display:block;margin-top:4px;font-weight:700;color:#fff}
+.calc .mention{margin-top:12px;font-size:.93rem;line-height:1.5;color:#E4E3F0}
+.video video{display:block;width:100%;border-radius:18px;background:#000;aspect-ratio:16/9}
+.video .attente{border:2px dashed var(--line);border-radius:18px;padding:26px;text-align:center;color:var(--muted);font-weight:600}
+.bord{position:sticky;top:136px;display:grid;gap:16px}
+@media (max-width:980px){.bord{position:static}}
+.todo{padding:20px} .todo h2{font-size:1.3rem;font-weight:800;margin-bottom:10px}
+.todo ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.todo label{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:8px;border-radius:12px;cursor:pointer;font-size:1rem;line-height:1.4}
+.todo label:hover{background:rgba(27,26,43,.05)}
+.todo input{width:22px;height:22px;accent-color:var(--brand);margin-top:1px}
+.todo input:checked+span{color:var(--muted);text-decoration:line-through}
+.todo .jauge{height:8px;border-radius:99px;background:rgba(27,26,43,.1);overflow:hidden;margin-top:10px} .todo .jauge i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),#17BFA6);border-radius:99px;transition:width .3s}
+.secours{padding:20px;color:#fff;border-radius:var(--r)} .secours h2{font-size:1.2rem;font-weight:800} .secours .gros{font:800 2.6rem/1 var(--f-display);color:var(--sun);margin:6px 0 4px;text-shadow:0 0 30px rgba(255,200,61,.5)} .secours p{font-size:1rem;color:#F1F0F8}
+.sources{padding:18px 20px;font-size:.96rem;color:var(--muted)} .sources summary{cursor:pointer;font-weight:800;color:var(--ink)} .sources ul{margin:10px 0 0;padding-left:1.1em;display:grid;gap:6px} .sources a{word-break:break-word}
+.bulle{position:fixed;z-index:50;left:16px;right:16px;bottom:16px;margin-inline:auto;max-width:520px;padding:16px 18px;border-radius:20px;background:var(--night);color:#fff;box-shadow:0 20px 60px -10px rgba(0,0,0,.55)}
+.bulle b{font:700 1.15rem/1.2 var(--f-display);color:var(--sun)} .bulle p{margin-top:6px;color:#F4F3FA;font-size:1.06rem;line-height:1.5} .bulle button{position:absolute;top:8px;right:10px;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;width:32px;height:32px;cursor:pointer;font-weight:800}
+</style>
+<div class="wrap">
+  <a class="retour" href="#accueil">← Tous les actes</a>
+  <div id="fiche"></div>
+</div>
+</section>
+
+<!-- ====================== LEXIQUE ====================== -->
+<section id="vue-lexique" hidden>
+<style>
+.lex-tete{padding:clamp(20px,4vw,40px);margin-top:8px} .lex-tete h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:800} .lex-tete p{color:#E4E3F0;margin-top:8px;max-width:52ch}
+.lex-tete input{margin-top:16px;width:min(420px,100%);background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.3);border-radius:14px;padding:12px 14px;color:#fff;font-weight:600;outline:0} .lex-tete input::placeholder{color:rgba(255,255,255,.6)} .lex-tete input:focus{border-color:var(--sun);box-shadow:0 0 0 5px rgba(255,200,61,.22)}
+.lex{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:18px}
+.lex div{padding:16px 18px;scroll-margin-top:90px} .lex dt{font:700 1.2rem/1.2 var(--f-display)} .lex dd{margin:6px 0 0;color:#33324A;font-size:1rem}
+</style>
+<div class="wrap">
+  <a class="retour" href="#accueil">← Tous les actes</a>
+  <div class="console lex-tete"><h1>Le lexique</h1><p>Les mots des actes, expliqués simplement. Dans les fiches, touchez un mot souligné pour voir sa définition.</p><input id="lex-q" type="search" placeholder="Chercher un mot…" aria-label="Chercher un mot dans le lexique"></div>
+  <dl class="lex" id="lex"></dl>
+</div>
+</section>
+
+</main>
+
+<style>
+footer{margin-top:clamp(40px,7vw,80px);padding:26px 0 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.96rem}
+footer .wrap{display:grid;gap:8px} footer b{color:var(--ink)}
+</style>
+<footer><div class="wrap">
+  <p><b>Acte en clair est un prototype étudiant de legal design.</b> Ce site n'est pas un site officiel : il ne représente ni la profession des commissaires de justice, ni une étude, ni l'administration.</p>
+  <p>Il informe et ne remplace ni votre acte, ni un conseil juridique adapté à votre situation. Les délais et les montants sont ceux en vigueur à la date de vérification indiquée sur chaque fiche (14 décembre 2026). En cas de doute, la date écrite sur votre acte fait foi.</p>
+</div></footer>
+<div class="bulle" id="bulle" role="dialog" aria-live="polite" hidden><button type="button" id="bulle-x" aria-label="Fermer la définition">×</button><b id="bulle-t"></b><p id="bulle-d"></p></div>
+
+<script>
+/* ===================== Données ===================== */
+const CATS=[{id:'compte',nom:'Compte bancaire'},{id:'salaire',nom:'Salaire'},{id:'biens',nom:'Meubles et véhicule'},{id:'justice',nom:'Décisions de justice'},{id:'logement',nom:'Logement'}];
+const JEX_SRC=["Justice.fr, « Saisir le juge de l'exécution » (mis à jour le 1er mars 2026)",'https://www.justice.fr/fiche/saisir-juge-execution-jex'];
+const FRAIS_SRC=["Service-public.gouv.fr, « Qui doit payer le commissaire de justice ? » (vérifié le 11 mars 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F33335'];
+const AVOCAT_JEX=`L'avocat est obligatoire si la somme réclamée dépasse 10 000 € : on additionne la dette, les intérêts et les frais indiqués dans l'acte.|| Jusqu'à 10 000 €, vous pouvez vous défendre vous-même, ou vous faire représenter par un proche muni d'un pouvoir écrit (conjoint, concubin, partenaire de Pacs, parent, enfant, frère ou sœur…).|| Dans tous les cas, l'[[aide juridictionnelle]] peut payer tout ou partie des frais.`;
+const FRAIS_JEX=[['Assignation remise par un commissaire de justice','Tarif réglementé',"Le montant dépend de l'acte : demandez-le avant de vous engager."],['Timbre fiscal','50 €',"À joindre à la demande devant le juge de l'exécution. Dispense avec l'aide juridictionnelle."],['Avocat','Honoraires libres',"Une convention d'honoraires est obligatoire. Demandez un devis."]];
+const ACTES=[
+{code:'SA-02',cat:'compte',titre:'Dénonciation de saisie-attribution',aka:['saisie sur compte bancaire','compte bloqué','saisie attribution','saisie bancaire','banque','denonciation'],
+ bref:`De l'argent a été saisi sur votre compte bancaire. Cet acte vous en informe. Vous avez 1 mois pour contester.`,
+ cadran:['1 mois','pour contester'],delai:'1 mois pour contester',
+ reperes:[['Votre délai','1 mois',"à partir de la remise de l'acte"],['Le juge',"Juge de l'exécution",'celui de votre domicile'],['Avocat','Obligatoire au-delà de 10 000 €','en dessous, vous pouvez agir sans avocat'],['Somme laissée','651,69 €','dans la limite du solde du compte']],
+ acte:{texte:`Un [[créancier]] a un [[titre exécutoire]] contre vous, par exemple un jugement. Il a chargé un [[commissaire de justice]] de saisir l'argent de votre compte.|| La saisie a d'abord été remise à votre banque. Dans les 8 jours qui suivent, le commissaire de justice doit vous en informer : c'est cet acte, la dénonciation.`,
+  chercher:[['La date limite pour contester','Elle doit être écrite en caractères très apparents.'],['Ce qui a été saisi, et pourquoi','La copie du procès-verbal de saisie est jointe : montant, compte, décision de justice.'],['Le juge à saisir',"Le juge de l'exécution du tribunal de votre domicile."],['La somme laissée sur le compte','Le solde bancaire insaisissable : 651,69 € depuis le 1er avril 2026.']]},
+ etapes:[['Jour J','La saisie arrive à votre banque',"Le commissaire de justice remet l'acte de saisie à la banque. Vos comptes sont bloqués."],['Pendant 15 jours ouvrables','Les comptes restent bloqués',"La banque fait le point sur les opérations en cours. Elle doit vous laisser 651,69 €, dans la limite de ce qu'il y a sur le compte."],['Dans les 8 jours','On vous remet la dénonciation',"C'est l'acte que vous tenez. Le délai d'1 mois commence.",1],['Pendant 1 mois','Vous choisissez','Attendre, donner votre accord ou contester.'],['Après 1 mois','La banque paie le créancier',"Sans contestation, le commissaire de justice présente à la banque un [[certificat de non-contestation]]."],['Ensuite','Le reste redevient disponible',"Si le compte ne suffit pas à payer la dette, d'autres saisies restent possibles."]],
+ options:[['Sans rien faire',"J'attends","Après 1 mois, la banque verse la somme saisie au créancier. Ensuite, il est trop tard pour contester la saisie devant le juge de l'exécution."],['Pour aller vite','Je donne mon accord',"Vous signez une déclaration écrite de non-contestation (un [[acquiescement]]), à demander au commissaire de justice. La banque peut alors payer sans attendre la fin du mois."],["Si vous n'êtes pas d'accord",'Je conteste',"Dette déjà payée, montant faux, procédure non respectée : vous saisissez le juge de l'exécution avant la date limite.",1],['En parallèle','Je préviens ma banque',"Certaines sommes sont [[insaisissable|insaisissables]] : RSA, AAH, une partie du salaire… Apportez les justificatifs à votre banque dans les 15 jours ouvrables qui suivent la saisie."],['En parallèle','Je discute',"Vous pouvez proposer un échéancier au commissaire de justice. Attention : discuter n'arrête pas le délai d'1 mois."]],
+ contester:{titre:'Contester la saisie',onglet:'Contester',intro:`Contester, c'est demander au [[juge de l'exécution]] de contrôler la saisie. Il ne refait pas le jugement qui vous a condamné.`,
+  pas:[["Faire remettre une assignation au créancier","C'est l'[[assignation]] : l'acte qui le convoque devant le juge. Un avocat ou un commissaire de justice peut la préparer ; un commissaire de justice la remet. Elle doit être remise avant votre date limite.",'Hors délai : contestation irrecevable'],["Prévenir le commissaire de justice qui a saisi","Par lettre recommandée avec avis de réception, le jour même de l'assignation ou au plus tard le premier jour ouvrable suivant.",'Oubli : contestation irrecevable'],['Prévenir votre banque','Une lettre simple suffit.',''],["Déposer une copie de l'assignation au greffe","Au [[greffe]] du juge de l'exécution, au plus tard le jour de l'audience.",'Oubli : assignation caduque']],
+  apres:`Pendant la contestation, le créancier n'est en principe pas payé : le paiement attend la décision du juge.|| Le juge peut toutefois autoriser le paiement d'une somme qu'il fixe.|| Sa décision peut faire l'objet d'un [[appel]] dans les 15 jours ; cet appel ne suspend pas la décision.`},
+ avocat:AVOCAT_JEX,
+ frais:[...FRAIS_JEX,['Lettre recommandée avec avis de réception','Quelques euros','Tarif de La Poste.'],['Frais de la saisie elle-même','Ajoutés à la dette',"Les frais d'exécution sont en principe à la charge du débiteur. Le détail figure dans le [[décompte]] de l'acte."],['Frais de votre banque','Selon ses tarifs','Votre banque peut facturer le traitement de la saisie : voir sa brochure tarifaire.']],
+ risques:["Laisser passer la date limite : vous ne pouvez plus contester la saisie devant le juge de l'exécution. Il reste seulement possible de réclamer, devant un autre juge et à vos frais, le remboursement d'une somme payée à tort.","Oublier la lettre recommandée ou le dépôt au greffe : la contestation tombe, même si vous aviez raison sur le fond.","Pendant le blocage, des prélèvements peuvent être rejetés : prévenez ceux qui vous prélèvent (loyer, énergie…)."],
+ consequences:["La somme saisie est réservée au créancier dès le jour de la saisie.","Sans contestation, elle lui est versée après le délai d'1 mois.","Si elle ne couvre pas toute la dette, le créancier peut engager d'autres saisies.","Si votre contestation est rejetée, la banque paie le créancier sur présentation de la décision du juge."],
+ delais:[['15 jours ouvrables','Blocage des comptes. C\'est aussi le délai pour apporter à la banque les justificatifs des sommes insaisissables.'],['8 jours',"Délai du commissaire de justice pour vous remettre la dénonciation, après la saisie."],['1 mois',"Votre délai pour contester, à partir de la remise de l'acte."],['Le jour même','Lettre recommandée au commissaire de justice après l\'assignation (ou le premier jour ouvrable suivant).'],['15 jours',"Appel de la décision du juge de l'exécution."]],
+ calc:{question:"Quel jour l'acte vous a-t-il été remis ?",resultat:'Dernier jour pour contester',modes:[['mois',1,'1 mois']]},
+ todo:["Trouver la date limite sur l'acte et la noter","Vérifier le montant réclamé dans le décompte","Apporter à la banque les justificatifs des sommes insaisissables","Appeler le 30 39 ou un point-justice en cas de doute","Si je conteste : contacter un avocat ou un commissaire de justice sans attendre"],
+ video:{src:'media/sa-02.mp4',poster:'media/sa-02.jpg',duree:'2 min 55',titre:'Saisie sur votre compte : 1 mois pour agir'},
+ sources:[["Code des procédures civiles d'exécution, art. L. 121-4, L. 162-1, L. 162-2, L. 211-2, L. 211-4, L. 211-5, R. 121-6, R. 121-7, R. 211-3, R. 211-6, R. 211-10, R. 211-11 et R. 211-13"],["Code de procédure civile, art. 641 et 642 (calcul des délais)"],["Service-public.gouv.fr, « Saisie sur compte bancaire » (vérifié le 1er avril 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F1750'],JEX_SRC,FRAIS_SRC]},
+
+{code:'SR-01',cat:'salaire',titre:'Commandement de payer avant saisie sur salaire',aka:['saisie des rémunérations','saisie sur salaire','salaire','employeur','paie','commandement de payer aux fins de saisie des remunerations','pension','retraite'],
+ bref:`Un créancier veut faire saisir une partie de votre salaire. Vous avez 1 mois pour payer, chercher un accord ou contester.`,
+ cadran:['1 mois','pour réagir'],delai:'1 mois pour réagir',
+ reperes:[['Votre délai','1 mois',"à partir de la remise de l'acte"],['Le juge',"Juge de l'exécution",'la contestation dans le mois suspend la saisie'],['Avocat','Obligatoire au-delà de 10 000 €','en dessous, vous pouvez agir sans avocat'],['Somme laissée','651,69 € par mois','au minimum, quel que soit le salaire']],
+ acte:{texte:`Depuis le 1er juillet 2025, la saisie sur salaire commence par cet acte, remis par un [[commissaire de justice]]. Le [[créancier]] doit avoir un [[titre exécutoire]].|| Rien n'est encore prélevé sur votre salaire : l'acte vous laisse 1 mois pour réagir.`,
+  chercher:[['Le décompte','La dette, les frais, les intérêts et leur taux, détaillés séparément.'],["L'ordre de payer dans le mois","Ou de chercher un accord avec le créancier."],['Le juge à saisir',"Le juge de l'exécution, pour contester."],['La mention du surendettement','Avec le tribunal compétent.']]},
+ etapes:[['Jour J','On vous remet le commandement de payer',"Rien n'est encore retenu sur votre salaire.",1],['Pendant 1 mois','Vous choisissez','Payer, demander un accord ou contester.'],['Sans réaction','Le créancier fait saisir',"Il désigne un commissaire de justice « répartiteur » et fait remettre un procès-verbal de saisie à votre employeur, au plus tard 3 mois après le commandement."],['Dans les 8 jours',"Vous recevez l'acte de saisie",'Une copie vous est remise.'],['Chaque mois',"L'employeur retient une part du salaire","Il la verse au commissaire de justice répartiteur, qui paie le ou les créanciers."],['À la fin','La saisie s\'arrête',"Quand la dette est payée, sur décision du juge, ou avec l'accord des créanciers."]],
+ options:[['Si vous le pouvez','Je paie','Le paiement de la totalité arrête la procédure.'],['Pour étaler','Je demande un accord',"Écrivez au commissaire de justice, par courrier ou par e-mail, avec vos justificatifs de revenus et de charges. Si un accord est trouvé, il est écrit dans un procès-verbal. S'il n'est pas respecté, la saisie reprend."],["Si vous n'êtes pas d'accord",'Je conteste',"Vous saisissez le juge de l'exécution. Faite dans le mois, la contestation suspend la procédure.",1],['Trop de dettes ?','Je dépose un dossier de surendettement',"À la Banque de France. L'acte doit mentionner cette possibilité."]],
+ contester:{titre:'Contester',onglet:'Contester',intro:`Vous demandez au [[juge de l'exécution]] de vérifier la procédure : dette déjà payée, montant faux, acte irrégulier.`,
+  pas:[["Faire remettre une assignation au créancier","Une [[assignation]] devant le juge de l'exécution. Un avocat ou un commissaire de justice peut la préparer.",'Dans le mois : la saisie est suspendue'],['Prévenir le commissaire de justice',"Le jour même, ou au plus tard le premier jour ouvrable suivant.",'']],
+  apres:`Vous pouvez aussi contester plus tard, à tout moment de la procédure.|| Mais seule la contestation faite dans le mois suspend la saisie en attendant la décision du juge.`},
+ avocat:AVOCAT_JEX+`|| Pour une saisie sur salaire, vous pouvez aussi être représenté par un commissaire de justice ou par un mandataire muni d'une procuration.`,
+ bareme:{titre:'Combien peut-on saisir chaque mois ?',intro:"Barème 2026 pour une personne seule, sur le salaire net. Les seuils sont relevés de 145 € par personne à charge. Il doit toujours vous rester au moins 651,69 €.",lignes:[['Jusqu\'à 373,33 €','1/20','18,67 €'],['De 373,33 € à 727,50 €','1/10','54,08 €'],['De 727,50 € à 1 083,33 €','1/5','125,25 €'],['De 1 083,33 € à 1 435,83 €','1/4','213,37 €'],['De 1 435,83 € à 1 789,17 €','1/3','331,15 €'],['De 1 789,17 € à 2 150,83 €','2/3','572,26 €'],['Au-delà de 2 150,83 €','Tout','572,26 € + tout le surplus']]},
+ frais:[['Demander un accord','Un courrier ou un e-mail','Au commissaire de justice, avec vos justificatifs.'],...FRAIS_JEX,['Frais des actes de saisie','Ajoutés à la dette',"Ils sont détaillés dans le [[décompte]]."]],
+ risques:["Sans réaction dans le mois : la saisie peut commencer, et votre employeur en est informé.","Accord non respecté : le créancier peut reprendre la saisie.","Contestation après le mois : elle reste possible, mais ne suspend plus la saisie."],
+ consequences:["Une part de votre salaire est retenue chaque mois, selon le barème.","La retenue dure jusqu'au paiement complet de la dette et des frais.","Plusieurs créanciers peuvent se partager les sommes retenues."],
+ delais:[['1 mois',"Pour payer, demander un accord ou contester, à partir de la remise de l'acte."],['3 mois',"Délai du créancier pour faire remettre le procès-verbal de saisie à l'employeur. Passé ce délai, le commandement n'est plus valable."],['8 jours',"Délai pour vous remettre la copie de l'acte de saisie."]],
+ calc:{question:"Quel jour l'acte vous a-t-il été remis ?",resultat:'Dernier jour du délai d\'1 mois',modes:[['mois',1,'1 mois']]},
+ todo:["Vérifier le décompte : dette, frais, intérêts","Rassembler mes justificatifs de revenus et de charges","Écrire au commissaire de justice si je veux un accord","Si je conteste : agir avant la fin du mois"],
+ sources:[["Code des procédures civiles d'exécution, art. L. 212-1 et suivants, R. 212-1-1 et suivants"],["Code du travail, art. L. 3252-1 et suivants (part saisissable)"],["Service-public.gouv.fr, « Saisie sur salaire » (vérifié le 1er avril 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F115'],JEX_SRC]},
+
+{code:'SV-01',cat:'biens',titre:'Commandement de payer avant saisie-vente',aka:['saisie vente','saisie des meubles','commandement de payer aux fins de saisie-vente','meubles','8 jours','saisie mobiliere'],
+ bref:`C'est le dernier avertissement avant une saisie de vos biens : meubles, appareils, véhicule. Vous avez 8 jours pour payer.`,
+ cadran:['8 jours','pour payer'],delai:'8 jours pour payer',
+ reperes:[['Votre délai','8 jours','avant qu\'une saisie soit possible'],['Validité','2 ans','sans saisie dans ce délai, il faut un nouveau commandement'],['Le juge',"Juge de l'exécution",'pour contester ou demander un délai'],['Petite dette','Moins de 535 €','la saisie-vente n\'est alors qu\'un dernier recours']],
+ acte:{texte:`Un [[créancier]] qui a un [[titre exécutoire]] vous ordonne de payer.|| Si vous ne payez pas dans les 8 jours, un [[commissaire de justice]] pourra venir saisir vos biens pour les faire vendre. Rien n'est saisi par cet acte.`,
+  chercher:[['Le titre exécutoire','La décision ou l\'acte qui fonde la demande.'],['Le décompte','La dette, les frais, les intérêts et leur taux.'],["L'ordre de payer dans les 8 jours",'Avec l\'avertissement : à défaut, vos biens pourront être saisis et vendus.']]},
+ etapes:[['Jour J','On vous remet le commandement de payer','',1],['Pendant 8 jours','Aucune saisie n\'est possible','Si vous payez, la procédure s\'arrête.'],['Après 8 jours','La saisie devient possible',"Le commissaire de justice peut venir dresser l'inventaire de vos biens, même en votre absence. Voir la fiche SV-02."],['Après la saisie','1 mois pour vendre vous-même','À défaut, les biens sont vendus aux enchères.']],
+ options:[['Si vous le pouvez','Je paie','Le paiement complet dans les 8 jours arrête la procédure.'],['Pour étaler','Je propose un échéancier',"Contactez le commissaire de justice. Le créancier n'est pas obligé d'accepter."],['Devant le juge','Je demande un délai de paiement',"Le juge de l'exécution peut reporter ou échelonner la dette, dans la limite de 24 mois. Ce n'est pas possible pour une pension alimentaire."],["Si vous n'êtes pas d'accord",'Je conteste',"Dette déjà payée, montant faux, acte irrégulier : vous saisissez le juge de l'exécution.",1]],
+ contester:{titre:'Contester ou demander un délai',onglet:'Contester',intro:`Les deux demandes se font devant le [[juge de l'exécution]], par [[assignation]].`,
+  pas:[["Faire remettre une assignation au créancier","Un avocat ou un commissaire de justice peut la préparer. Vous y expliquez ce que vous contestez, ou le délai que vous demandez.",''],['Préparer vos justificatifs','Preuves de paiement, revenus, charges : le juge décide sur pièces.','']],
+  apres:`Attention : saisir le juge n'arrête pas, en principe, la procédure.|| En revanche, si le juge accorde un délai de paiement, les saisies sont suspendues pendant ce délai.|| Agissez tôt, et prévenez le commissaire de justice de votre démarche.`},
+ avocat:AVOCAT_JEX,
+ frais:[['Coût du commandement','Ajouté à la dette',"Il figure dans le [[décompte]]."],['Droit de recouvrement','Proportionnel',"Il est dû au commissaire de justice sur les sommes récupérées. Exemple officiel : 97,67 € pour 4 000 € récupérés."],...FRAIS_JEX],
+ risques:["Après 8 jours sans paiement : vos biens peuvent être saisis, y compris en votre absence.","Chaque nouvel acte ajoute des frais à la dette.","Le commandement reste valable 2 ans : la saisie peut venir plus tard."],
+ consequences:["Cet acte ne bloque rien : ni vos comptes, ni vos biens.","Pour une dette de moins de 535 €, le créancier doit d'abord tenter une saisie sur compte ou sur salaire, sauf autorisation du juge.","Certains biens ne peuvent jamais être saisis : voir la fiche SV-02."],
+ delais:[['8 jours','Pour payer, à partir de la remise de l\'acte.'],['2 ans','Durée de validité du commandement, si aucune saisie n\'a lieu.'],['24 mois','Durée maximale d\'un délai de paiement accordé par le juge.']],
+ todo:["Vérifier le décompte et le titre exécutoire","Payer ou contacter le commissaire de justice dans les 8 jours","Rassembler mes justificatifs de revenus et de charges","Demander conseil : 30 39 ou point-justice"],
+ sources:[["Code des procédures civiles d'exécution, art. L. 221-1, L. 221-2, R. 221-1 à R. 221-5"],["Service-public.gouv.fr, « Saisie-vente d'un bien meuble corporel » (vérifié le 14 mai 2025)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F1751'],JEX_SRC,FRAIS_SRC]},
+
+{code:'SV-02',cat:'biens',titre:'Acte de saisie-vente',aka:['procès-verbal de saisie','saisie vente','saisie des meubles','inventaire','vente aux enchères','vente amiable','meubles'],
+ bref:`Des biens ont été saisis chez vous. Ils restent sur place, mais vous ne pouvez plus les vendre ni les déplacer. Vous avez 1 mois pour les vendre vous-même à l'amiable.`,
+ cadran:['1 mois','pour vendre à l\'amiable'],delai:'1 mois pour vendre à l\'amiable',
+ reperes:[['Votre délai','1 mois','pour proposer une vente amiable'],['Vos biens','Bloqués','vous en êtes le gardien'],['Le juge',"Juge de l'exécution",'celui du lieu de la saisie'],['Interdit','Vendre ou déplacer','jusqu\'à 3 ans de prison et 375 000 € d\'amende']],
+ acte:{texte:`Le [[commissaire de justice]] a dressé l'inventaire des biens saisis. Cet acte en est la preuve.|| Les biens restent chez vous et vous pouvez continuer à les utiliser, mais ils sont réservés au paiement de la dette.`,
+  chercher:[['La liste détaillée des biens saisis','Vérifiez qu\'ils vous appartiennent tous.'],['Le délai d\'1 mois','Pour vendre vous-même les biens à l\'amiable.'],['Le juge à saisir','Pour contester la saisie.'],['Le rappel des sanctions','Le texte de l\'article 314-6 du code pénal est reproduit.']]},
+ etapes:[['Jour J','Vos biens sont saisis','Vous en devenez le gardien : vous les gardez, sans pouvoir les vendre, les donner ou les déplacer.',1],['Pendant 1 mois','Vous pouvez vendre à l\'amiable',"Vous transmettez par écrit au commissaire de justice chaque offre : nom et adresse de l'acheteur, délai de paiement."],['Sous 15 jours','Le créancier répond','Son silence vaut accord.'],['Sans vente amiable','Vente aux enchères',"Le lieu, le jour et l'heure vous sont communiqués au moins 8 jours avant."],['Après la vente','Le prix paie la dette',"Dette, frais et intérêts. S'il reste de l'argent, il vous revient. S'il en manque, le solde reste dû."]],
+ options:[['Si vous le pouvez','Je paie','Le paiement de la dette arrête la procédure.'],['Pour limiter la perte','Je vends à l\'amiable',"Vous choisissez l'acheteur et le prix, souvent meilleur qu'aux enchères. Le créancier doit donner son accord.",1],["Si la saisie est contestable",'Je conteste',"Un bien ne vous appartient pas, il est [[insaisissable]], ou l'acte est irrégulier."],['Devant le juge','Je demande un délai de paiement',"Le juge de l'exécution peut accorder jusqu'à 24 mois."]],
+ contester:{titre:'Contester la saisie',onglet:'Contester',intro:`La contestation se fait par [[assignation]] devant le [[juge de l'exécution]] du lieu de la saisie.`,
+  pas:[['Un bien est insaisissable','Exemples : vêtements, literie, table et chaises pour les repas, appareil de chauffage, lave-linge, objets des enfants, outils de travail, téléphone, animaux de compagnie, souvenirs de famille. La liste complète figure sur Justice.fr ; elle connaît des exceptions.','À contester dans le mois qui suit l\'acte de saisie'],["Un bien ne vous appartient pas","Vous, ou son propriétaire, pouvez le faire constater par le juge, avec des preuves (facture, attestation).",''],["L'acte est irrégulier",'Mention manquante, erreur sur la dette : la nullité peut être demandée jusqu\'à la vente.','']],
+  apres:`Une contestation sur la propriété d'un bien ou sur son caractère insaisissable suspend la procédure pour ce bien.|| Pour les autres contestations, la saisie continue en principe.|| Dans tous les cas, prévenez le commissaire de justice dès que vous agissez.`},
+ avocat:AVOCAT_JEX,
+ frais:[['Frais de la saisie et de la vente','Ajoutés à la dette',"Ils sont détaillés dans le [[décompte]]."],['Droit de recouvrement','Proportionnel',"Exemple officiel : 97,67 € pour 4 000 € récupérés."],...FRAIS_JEX],
+ risques:["Vendre, donner, cacher ou déplacer un bien saisi est un délit : jusqu'à 3 ans d'emprisonnement et 375 000 € d'amende.","Aux enchères, le prix n'est pas garanti : il peut être inférieur à la valeur des biens.","Si le prix ne couvre pas la dette, le reste est toujours dû, avec des intérêts."],
+ consequences:["Les biens saisis sont bloqués jusqu'à la vente ou au paiement.","Vous pouvez continuer à les utiliser, sauf les biens consommables.","Si un motif légitime impose de les déplacer (un sinistre, par exemple), prévenez d'abord le créancier."],
+ delais:[['1 mois','Pour proposer une vente amiable, à partir de la remise de l\'acte de saisie.'],['15 jours','Délai de réponse du créancier à une offre d\'achat.'],['8 jours','Délai minimal entre l\'annonce de la vente aux enchères et la vente.'],['1 mois','Pour contester la saisie d\'un bien insaisissable.']],
+ calc:{question:"Quel jour l'acte de saisie vous a-t-il été remis ?",resultat:"Fin du délai d'1 mois pour vendre à l'amiable",modes:[['mois',1,'1 mois']]},
+ todo:["Relire la liste des biens saisis","Repérer les biens insaisissables ou qui ne m'appartiennent pas","Chercher un acheteur et transmettre l'offre par écrit","Ne rien vendre ni déplacer sans accord"],
+ sources:[["Code des procédures civiles d'exécution, art. L. 112-2, R. 112-2, R. 221-13, R. 221-16, R. 221-19, R. 221-30 à R. 221-32, R. 221-49, R. 221-53 et R. 221-54"],["Code pénal, art. 314-6"],["Justice.fr, « Quels sont les biens mobiliers qui ne peuvent pas être saisis ? » (mis à jour le 6 janvier 2026)",'https://www.justice.fr/fiche/biens-mobiliers-peuvent-saisis'],["Service-public.gouv.fr, « Saisie-vente d'un bien meuble corporel » (vérifié le 14 mai 2025)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F1751'],JEX_SRC]},
+
+{code:'IP-01',cat:'justice',titre:"Signification d'une ordonnance d'injonction de payer",aka:['injonction de payer','ordonnance','opposition','ip','facture impayée','crédit'],
+ bref:`Un juge vous ordonne de payer, sans vous avoir entendu. Si vous n'êtes pas d'accord, vous avez 1 mois pour faire opposition. C'est gratuit.`,
+ cadran:['1 mois','pour faire opposition'],delai:'1 mois pour faire opposition',
+ reperes:[['Votre délai','1 mois',"à partir de la remise de l'acte"],['Où ?','Au greffe du tribunal',"celui qui a rendu l'ordonnance"],['Coût','Gratuit',"l'opposition est reçue sans frais"],['Avocat','Souvent non obligatoire','obligatoire au-delà de 10 000 €, hors loyers et crédits à la consommation']],
+ acte:{texte:`Le [[créancier]] a demandé au juge de vous condamner à payer, par une procédure rapide où vous n'êtes pas convoqué. Le juge a accepté : c'est l'ordonnance.|| Cet acte vous la remet officiellement. C'est le moment de vous défendre si vous contestez la dette.`,
+  chercher:[['La somme à payer','Dette, intérêts et frais.'],["Le délai et la forme de l'opposition",'Ils doivent être indiqués.'],['Le tribunal','Celui où faire opposition, et où consulter les pièces du créancier.'],["L'avertissement","Sans opposition dans le délai, vous n'aurez plus aucun recours."]]},
+ etapes:[['Avant','Le créancier saisit le juge','Sans audience, sur les pièces qu\'il fournit.'],['Jour J','On vous remet l\'ordonnance','Le créancier a 3 mois pour le faire (6 mois pour les ordonnances rendues avant le 1er septembre 2026).',1],['Pendant 1 mois','Vous pouvez faire opposition','Pendant ce délai, le créancier ne peut pas vous saisir.'],['Si vous faites opposition','Une audience a lieu','Vous êtes convoqué. Le tribunal juge l\'affaire et son jugement remplace l\'ordonnance.'],['Sans opposition',"L'ordonnance vaut jugement",'Le créancier peut faire pratiquer des saisies.']],
+ options:[['Si la dette est exacte','Je paie','Vous pouvez contacter le créancier ou le commissaire de justice pour étaler le paiement.'],["Si vous n'êtes pas d'accord",'Je fais opposition',"Sur la dette elle-même ou sur son montant. C'est gratuit.",1],['Avant de décider','Je consulte les pièces',"Elles sont consultables au [[greffe]], et en ligne lorsque l'acte l'indique."]],
+ contester:{titre:'Faire opposition',onglet:'Opposition',intro:`L'[[opposition]] fait rejuger l'affaire, cette fois en votre présence. Trois façons de la faire, au choix :`,
+  pas:[['Aller au greffe du tribunal','Vous déclarez votre opposition. Le greffier vous remet un récépissé.',''],['Écrire au greffe','Par lettre recommandée avec avis de réception.',''],['Utiliser le formulaire','Le cerfa n° 15602, ou un courrier sur papier libre.','']],
+  apres:`Délai : 1 mois à partir de la remise de l'acte.|| Si l'acte ne vous a pas été remis en main propre, le délai peut commencer plus tard, à la première saisie.|| Dans le doute, agissez dans le mois.|| Ensuite, vous recevez une convocation à l'audience : si vous n'y allez pas, le juge décide sans vous entendre.`},
+ avocat:`L'avocat n'est pas obligatoire pour les loyers, les charges et les crédits à la consommation.|| Pour les autres dettes, il n'est obligatoire qu'au-delà de 10 000 €.|| Sans avocat obligatoire, vous pouvez vous défendre vous-même ou vous faire assister par un proche (conjoint, partenaire de Pacs, parent…).|| L'[[aide juridictionnelle]] peut payer tout ou partie des frais d'avocat.`,
+ frais:[["Faire opposition",'Gratuit','Aucun frais de greffe.'],['Lettre recommandée','Quelques euros','Si vous écrivez au greffe.'],['Avocat','Honoraires libres','Seulement si vous en prenez un, ou s\'il est obligatoire.'],['Frais du créancier','Selon la décision','Si le tribunal vous condamne, il peut mettre les frais de procédure à votre charge.']],
+ risques:["Laisser passer le mois : vous n'avez plus de recours, même si la dette était contestable.","Ne pas venir à l'audience après une opposition : le juge décide sans vous.","Sans opposition, des saisies deviennent possibles : compte, salaire, biens."],
+ consequences:["Sans opposition, l'ordonnance a la même force qu'un jugement.","Avec une opposition, c'est le jugement du tribunal qui décide : il peut confirmer, réduire ou annuler la somme.","Une décision de justice peut être exécutée pendant 10 ans."],
+ delais:[['1 mois',"Pour faire opposition, à partir de la remise de l'acte."],['3 mois',"Délai du créancier pour vous faire remettre l'ordonnance. Au-delà, elle n'est plus valable."],['15 jours',"Pour prendre un avocat après l'opposition, lorsqu'il est obligatoire."]],
+ calc:{question:"Quel jour l'acte vous a-t-il été remis ?",resultat:"Dernier jour pour faire opposition",modes:[['mois',1,'1 mois']]},
+ todo:["Vérifier la somme et le nom du créancier","Consulter les pièces au greffe","Décider : payer ou faire opposition","Faire opposition avant la date limite et garder la preuve","Noter la date de l'audience"],
+ sources:[["Code de procédure civile, art. 1405 à 1422"],["Service-public.gouv.fr, « Injonction de payer » (vérifié le 1er septembre 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F1746']]},
+
+{code:'JG-01',cat:'justice',titre:"Signification d'un jugement",aka:['jugement','appel','décision de justice','signification de jugement','condamnation','ordonnance de référé'],
+ bref:`On vous remet officiellement une décision de justice. Cette remise fait partir le délai pour faire appel : 1 mois en général.`,
+ cadran:['1 mois','pour faire appel'],delai:'1 mois pour faire appel',
+ reperes:[['Votre délai','1 mois','15 jours pour certaines décisions'],['Avocat','Obligatoire en appel','sauf exceptions'],['Payer ?','Souvent tout de suite',"même si vous faites appel"],['Coût','Timbre de 225 €',"en appel, quand l'avocat est obligatoire"]],
+ acte:{texte:`Le tribunal a rendu sa décision. Pour qu'elle produise ses effets, votre adversaire vous la fait remettre par un [[commissaire de justice]] : c'est la [[signification]].|| Vous recevez la copie du jugement et un acte qui explique vos recours.`,
+  chercher:[['Le délai de recours','Il doit être indiqué de manière très apparente.'],['Le recours possible','Appel, opposition ou pourvoi en cassation, et la façon de l\'exercer.'],["Ce que le tribunal a décidé",'À la fin du jugement, après les mots « Par ces motifs ».'],["L'exécution provisoire",'Si elle s\'applique, il faut exécuter la décision sans attendre.']]},
+ etapes:[['Avant','Le tribunal rend son jugement',''],['Jour J','On vous remet le jugement','Le délai de recours commence.',1],['Pendant le délai','Vous pouvez faire appel','1 mois en général. 15 jours pour un référé ou une décision du juge de l\'exécution.'],['En parallèle','La décision peut déjà être exécutée','Avec l\'[[exécution provisoire]], le créancier peut engager des saisies même si vous faites appel.'],['Sans recours','La décision devient définitive','Elle peut être exécutée pendant 10 ans.']],
+ options:[['Si vous acceptez','J\'exécute la décision','Vous payez, ou vous faites ce que le jugement ordonne. Vous pouvez demander un échéancier à votre adversaire.'],["Si vous n'êtes pas d'accord",'Je fais appel',"Une cour d'appel rejuge l'affaire. Ce n'est pas possible pour un petit litige (moins de 5 000 €) : le jugement indique alors « en dernier ressort ».",1],['Jugé sans le savoir ?','Je fais opposition',"Si le jugement a été rendu « par défaut », sans que vous ayez eu connaissance du procès, l'[[opposition]] permet d'être rejugé par le même tribunal. L'acte indique si ce recours vous est ouvert."],['Si payer est impossible',"Je demande l'arrêt de l'exécution","Au premier président de la cour d'appel, en cas d'appel. Les conditions sont strictes : l'exécution doit risquer d'entraîner des conséquences manifestement excessives."]],
+ contester:{titre:'Faire appel',onglet:'Appel',intro:`L'[[appel]] se fait devant la cour d'appel dont dépend le tribunal.`,
+  pas:[['Voir un avocat sans attendre',"En appel, l'avocat est obligatoire dans la plupart des affaires. C'est lui qui dépose la déclaration d'appel.",'Hors délai : appel irrecevable'],['Demander l\'aide juridictionnelle si besoin','Faite pendant le délai d\'appel, la demande l\'interrompt : un nouveau délai repart après la réponse.',''],['Sans avocat obligatoire','Dans certaines matières (surendettement, pôle social, tutelles…), vous déposez vous-même le formulaire cerfa n° 15774 au greffe de la cour d\'appel.','']],
+  apres:`Le délai est allongé d'1 mois si vous habitez outre-mer et de 2 mois si vous habitez à l'étranger.|| Un appel abusif peut être sanctionné par une amende.`},
+ avocat:`En appel, l'avocat est obligatoire en principe.|| Exceptions, notamment : protection des majeurs, surendettement, pôle social du tribunal, baux ruraux.|| Aux prud'hommes, un défenseur syndical peut remplacer l'avocat.|| L'[[aide juridictionnelle]] peut payer tout ou partie des frais.`,
+ frais:[['Timbre fiscal en appel','225 €',"Dû par chaque partie quand l'avocat est obligatoire. Dispense avec l'aide juridictionnelle."],['Avocat','Honoraires libres','Demandez une convention d\'honoraires.'],['Frais de signification','En principe au perdant',"Ils font partie des [[dépens]]."],['Amende pour appel abusif','Jusqu\'à 10 000 €','Plus d\'éventuels dommages-intérêts.']],
+ risques:["Laisser passer le délai : l'appel est irrecevable et la décision devient définitive.","Ne pas exécuter une décision exécutoire : le créancier peut saisir, et votre appel peut être radié.","Faire appel ne suspend pas toujours le paiement."],
+ consequences:["La décision s'impose à vous dès qu'elle est exécutoire.","Si l'appel annule une décision déjà exécutée, les sommes versées doivent être remboursées.","Sans paiement, le créancier peut engager des saisies : compte, salaire, biens."],
+ delais:[['1 mois',"Pour faire appel, à partir de la remise du jugement (cas général)."],['15 jours',"Pour un référé, une décision du juge de l'exécution ou une décision en matière gracieuse."],['+ 1 ou 2 mois',"Si vous habitez outre-mer (1 mois) ou à l'étranger (2 mois)."],['10 ans',"Durée pendant laquelle une décision de justice peut être exécutée."]],
+ calc:{question:"Quel jour le jugement vous a-t-il été remis ?",resultat:"Dernier jour pour faire appel",modes:[['mois',1,'1 mois (cas général)'],['jours',15,'15 jours (référé, juge de l\'exécution…)']]},
+ todo:["Lire la fin du jugement : ce qui est décidé","Trouver le délai de recours sur l'acte","Voir un avocat rapidement si je veux faire appel","Demander l'aide juridictionnelle si mes revenus sont modestes"],
+ sources:[["Code de procédure civile, art. 514, 514-3, 524, 528, 538, 559, 571, 641, 642 et 680"],["Service-public.gouv.fr, « Faire appel d'un jugement civil ou pénal » (vérifié le 1er octobre 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F1384'],["Justice.fr, « Exécution d'une décision du juge civil » (mis à jour le 27 novembre 2024)",'https://www.justice.fr/fiche/execution-decision-juge-civil']]},
+
+{code:'EX-01',cat:'logement',titre:'Commandement de quitter les lieux',aka:['expulsion','quitter les lieux','logement','locataire','trêve hivernale','bail résilié','loyers impayés'],
+ bref:`Un juge a ordonné votre expulsion. Cet acte vous demande de partir. En principe, aucune expulsion ne peut avoir lieu avant 2 mois, ni pendant la trêve hivernale.`,
+ cadran:['2 mois','avant toute expulsion'],delai:'2 mois avant toute expulsion',
+ reperes:[['Délai minimal','2 mois','sauf si le juge l\'a réduit ou supprimé'],['Trêve hivernale','1er novembre – 31 mars','les expulsions sont reportées'],['Le juge',"Juge de l'exécution",'celui du lieu du logement ; délai possible de 1 mois à 1 an'],['Formulaire','Cerfa n° 15426','pour demander un délai']],
+ acte:{texte:`Votre bail a été résilié et un juge a ordonné l'expulsion. Le [[commissaire de justice]] vous remet cet acte pour vous demander de libérer le logement.|| Ce n'est pas encore l'expulsion : c'est le début d'un délai, pendant lequel vous pouvez agir.`,
+  chercher:[['La décision de justice','Celle qui ordonne l\'expulsion.'],['La date à partir de laquelle partir','Après cette date, l\'expulsion forcée devient possible.'],['Le juge à saisir','Pour demander un délai ou contester.']]},
+ etapes:[['Avant','Le juge ordonne l\'expulsion',''],['Jour J','On vous remet le commandement','Le préfet est informé de votre situation.',1],['Pendant 2 mois','Aucune expulsion forcée','Vous pouvez partir, chercher un relogement ou demander un délai au juge.'],['Après 2 mois','Le recours à la force publique','Si vous êtes encore là, le commissaire de justice demande au préfet le concours de la [[force publique]].'],['Du 1er novembre au 31 mars','Trêve hivernale','L\'expulsion est reportée, sauf exceptions.'],['Avec l\'accord du préfet','L\'expulsion a lieu','']],
+ options:[['Pour gagner du temps','Je demande un délai au juge',"Le juge de l'exécution peut accorder de 1 mois à 1 an, selon votre situation et vos démarches de relogement.",1],['En parallèle','Je cherche un relogement',"Demande de logement social, recours DALO, travailleur social, ADIL de votre département."],['Si vous partez','Je rends les clés',"Si vous quittez le logement et rendez les clés, l'expulsion n'a plus lieu d'être. La dette de loyer, elle, reste due."],['En urgence','J\'appelle le 115','Pour un hébergement d\'urgence.']],
+ contester:{titre:'Demander un délai',onglet:'Délai',intro:`Le [[juge de l'exécution]] peut vous accorder un délai pour quitter le logement. Il tient compte de votre situation : famille, santé, ressources, recherches de relogement.`,
+  pas:[['Remplir le formulaire','Le cerfa n° 15426, « demande de délai à expulsion ».',''],['Joindre vos justificatifs','Ressources, charges, composition du foyer, démarches de relogement.',''],['Envoyer ou déposer le dossier','Au greffe du juge de l\'exécution, par lettre recommandée avec avis de réception ou sur place.','Le plus tôt possible']],
+  apres:`Attention : demander un délai n'arrête pas l'expulsion tant que le juge n'a pas décidé.|| Faites la demande dès que vous recevez l'acte.|| Vous pouvez aussi contester la régularité du commandement devant ce juge.|| Pendant la trêve hivernale, la procédure continue : seule l'expulsion elle-même est reportée.`},
+ avocat:`Pour une demande relative à l'expulsion, l'avocat n'est pas obligatoire devant le juge de l'exécution (code des procédures civiles d'exécution, art. L. 121-4) : vous pouvez remplir et déposer le formulaire vous-même.|| Dans le doute, le [[greffe]] vous le confirme.|| L'[[aide juridictionnelle]] peut payer un avocat si vous en prenez un.`,
+ frais:[['Formulaire de demande de délai','Gratuit','Cerfa n° 15426, à télécharger sur Service-public.gouv.fr.'],['Timbre fiscal','50 €',"À joindre à la demande devant le juge de l'exécution. Dispense avec l'aide juridictionnelle."],['Avocat','Honoraires libres','Seulement si vous en prenez un.'],['Frais de la procédure d\'expulsion','À la charge de l\'occupant','En principe, ils s\'ajoutent à la dette.']],
+ risques:["Rester sans rien faire : après le délai et hors trêve hivernale, l'expulsion peut avoir lieu avec la police ou la gendarmerie.","Tant que vous occupez le logement, une indemnité d'occupation reste en général due : voir votre jugement.","La trêve hivernale ne protège pas dans certains cas : relogement adapté proposé, squat, décision du juge aux affaires familiales."],
+ consequences:["Vous devez libérer le logement et rendre les clés.","La dette de loyers et de charges reste due après le départ.","Le préfet et les services sociaux sont informés pour rechercher une solution de relogement."],
+ delais:[['2 mois',"Délai minimal entre le commandement et l'expulsion, sauf décision contraire du juge."],['1er novembre – 31 mars',"Trêve hivernale : pas d'expulsion, sauf exceptions."],['1 mois à 1 an',"Délai supplémentaire que le juge de l'exécution peut accorder."]],
+ calc:{question:"Quel jour l'acte vous a-t-il été remis ?",resultat:"Fin du délai de 2 mois",modes:[['treve',2,'2 mois']]},
+ todo:["Noter la date indiquée sur l'acte","Remplir le cerfa n° 15426 pour demander un délai","Voir un travailleur social ou l'ADIL","Déposer ou renouveler ma demande de logement social"],
+ sources:[["Code des procédures civiles d'exécution, art. L. 121-4, L. 411-1, L. 412-1 à L. 412-6, R. 411-1 et R. 442-2"],["Justice.fr, « Quand s'applique la trêve hivernale ? » (mis à jour le 1er décembre 2025)",'https://www.justice.fr/fiche/applique-treve-hivernale'],JEX_SRC,["Service-public.gouv.fr, « Quand s'applique la trêve hivernale ? » (vérifié le 1er novembre 2026)",'https://www.service-public.gouv.fr/particuliers/vosdroits/F34736'],["Formulaire cerfa n° 15426, « Demande de délais à une mesure d'expulsion », et sa notice",'https://www.service-public.gouv.fr/particuliers/vosdroits/R42124']]},
+
+{code:'PA-01',cat:'salaire',titre:"Paiement direct d'une pension alimentaire",aka:['pension alimentaire','paiement direct'],bientot:1},
+{code:'VH-01',cat:'biens',titre:"Saisie d'un véhicule",aka:['voiture','véhicule','immobilisation','carte grise'],bientot:1},
+{code:'AS-01',cat:'justice',titre:'Assignation devant le tribunal',aka:['assignation','convocation','audience','tribunal'],bientot:1},
+{code:'SM-01',cat:'justice',titre:'Sommation de payer',aka:['sommation','mise en demeure'],bientot:1},
+{code:'LO-01',cat:'logement',titre:'Commandement de payer les loyers',aka:['loyers impayés','clause résolutoire','commandement de payer','bail'],bientot:1},
+{code:'SI-01',cat:'logement',titre:'Commandement de payer valant saisie immobilière',aka:['saisie immobilière','maison','appartement','hypothèque'],bientot:1},
+];
+const LEXIQUE=[
+['créancier',"La personne ou l'organisme à qui vous devez de l'argent."],
+['débiteur',"La personne qui doit de l'argent. Dans ces fiches : vous."],
+['titre exécutoire',"Un document qui permet de forcer le paiement : le plus souvent un jugement, parfois un acte notarié."],
+['commissaire de justice',"Le professionnel qui remet les actes et réalise les saisies. C'est le nouveau nom de l'huissier de justice."],
+['signification',"La remise officielle d'un acte par un commissaire de justice. Sa date fait partir les délais."],
+["juge de l'exécution","Le juge du tribunal judiciaire qui tranche les difficultés liées aux saisies et aux expulsions. On dit aussi « JEX »."],
+['assignation',"L'acte qui convoque une personne devant un juge. Il est remis par un commissaire de justice."],
+['greffe',"Le secrétariat du tribunal."],
+['aide juridictionnelle',"Une aide de l'État qui paie tout ou partie des frais de justice (avocat, commissaire de justice) si vos revenus sont modestes."],
+['décompte',"Le détail des sommes réclamées : dette, intérêts, frais."],
+['insaisissable',"Qui ne peut pas être saisi. Exemples : le RSA, une partie du salaire, les meubles indispensables à la vie courante."],
+['solde bancaire insaisissable',"La somme que la banque doit laisser sur votre compte lors d'une saisie : 651,69 € depuis le 1er avril 2026."],
+['certificat de non-contestation',"Le document qui atteste que vous n'avez pas contesté dans le délai. Il permet à la banque de payer le créancier."],
+['acquiescement',"Votre accord écrit. Pour une saisie sur compte : la déclaration de ne pas contester."],
+['mainlevée',"La fin d'une saisie : le créancier ou le juge libère ce qui était bloqué."],
+['opposition',"Le recours contre une décision rendue sans que vous ayez été entendu. L'affaire est rejugée par le même tribunal."],
+['appel',"Le recours qui fait rejuger l'affaire par une cour d'appel."],
+['exécution provisoire',"La décision s'applique tout de suite, même si un recours est en cours."],
+['irrecevable',"Rejeté sans examen, parce qu'un délai ou une formalité n'a pas été respecté."],
+['caduque',"Qui perd ses effets, parce qu'une formalité n'a pas été faite à temps."],
+['dépens',"Les frais du procès (actes, expertise…), en principe à la charge de celui qui perd."],
+['trêve hivernale',"Du 1er novembre au 31 mars, les expulsions de locataires sont reportées, sauf exceptions."],
+['force publique',"La police ou la gendarmerie. Le préfet peut accorder son concours pour une expulsion."],
+];
+
+/* ===================== Outils ===================== */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const typo=s=>s.replace(/'/g,'’').replace(/ ([:;?!»])/g,' $1').replace(/« /g,'« ').replace(/(\d) (\d{3})(?!\d)/g,'$1 $2').replace(/(\d) (€|%)/g,'$1 $2').replace(/n° /g,'n° ');
+const LEX=new Map(LEXIQUE.map(([m,d])=>[norm(m),[m,d]]));
+function riche(s){return typo(esc(s)).replace(/\[\[(.+?)\]\]/g,(m,w)=>{const [cle,texte]=w.includes('|')?w.split('|'):[w,w];const k=norm(cle);return LEX.has(k)?`<span class="term" role="button" tabindex="0" data-term="${k}">${texte}</span>`:texte;});}
+const paras=s=>s.split('||').map(t=>`<p>${riche(t.trim())}</p>`).join('');
+const points=s=>{const p=s.split('||').map(t=>t.trim()).filter(Boolean);return p.length>1?`<ul class="points">${p.map(t=>`<li>${riche(t)}</li>`).join('')}</ul>`:`<p>${riche(p[0])}</p>`;};
+const stock={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const catNom=id=>CATS.find(c=>c.id===id).nom;
+const dispo=ACTES.filter(a=>!a.bientot);
+
+/* ===================== Recherche ===================== */
+function chercher(q){const n=norm(q);if(!n)return[];const c=n.replace(/-/g,'');
+  return ACTES.map(a=>{let s=0;const cc=norm(a.code).replace(/-/g,''),t=norm(a.titre),ak=a.aka.map(norm);
+    if(cc===c)s=100;else if(c.length>=2&&cc.startsWith(c))s=85;
+    if(t.startsWith(n))s=Math.max(s,70);else if(t.includes(n))s=Math.max(s,60);
+    if(ak.some(k=>k.includes(n)))s=Math.max(s,50);
+    const mots=n.split('-').filter(w=>w.length>2),tout=t+'-'+ak.join('-');
+    if(!s&&mots.length&&mots.every(w=>tout.includes(w)))s=40;
+    return{a,s:s-(a.bientot?5:0)}}).filter(x=>x.s>0).sort((x,y)=>y.s-x.s||x.a.code.localeCompare(y.a.code)).map(x=>x.a).slice(0,6);}
+function afficherResultats(){const q=$('#q').value.trim(),box=$('#resultats');if(!q){box.innerHTML='';return[]}
+  const r=chercher(q);
+  box.innerHTML=r.length?r.map((a,i)=>a.bientot?`<div class="r"><span class="code">${a.code}</span><b>${typo(esc(a.titre))}</b><small>Bientôt</small></div>`:`<a href="#${a.code.toLowerCase()}" class="${i===0?'premier':''}"><span class="code">${a.code}</span><b>${typo(esc(a.titre))}</b><small>${typo(esc(a.delai))} →</small></a>`).join(''):`<div class="vide">${typo("Aucun acte ne correspond. Vérifiez le code, ou parcourez les catégories ci-dessous.")}</div>`;
+  return r;}
+$('#q').addEventListener('input',afficherResultats);
+$('#form-recherche').addEventListener('submit',e=>{e.preventDefault();const r=afficherResultats().find(a=>!a.bientot);if(r)location.hash=r.code.toLowerCase();});
+$$('.essais button').forEach(b=>b.addEventListener('click',()=>{$('#q').value=b.dataset.q;afficherResultats();$('#q').focus();}));
+
+/* ===================== Catalogue ===================== */
+let filtre='tous';
+function dessinerCatalogue(){
+  $('#filtres').innerHTML=[['tous','Tous les actes'],...CATS.map(c=>[c.id,c.nom])].map(([id,nom])=>`<button type="button" data-f="${id}" aria-pressed="${filtre===id}">${nom}</button>`).join('');
+  const liste=ACTES.filter(a=>filtre==='tous'||a.cat===filtre).sort((a,b)=>(a.bientot?1:0)-(b.bientot?1:0));
+  $('#grille').innerHTML=liste.map(a=>a.bientot
+    ?`<div class="ticket glass bientot"><span class="talon code">${a.code}</span><div class="corps"><span class="cat">${catNom(a.cat)}</span><h3>${typo(esc(a.titre))}</h3><div class="pied"><span class="etiq">Fiche à venir</span></div></div></div>`
+    :`<a class="ticket glass" href="#${a.code.toLowerCase()}"><span class="talon code">${a.code}</span><div class="corps"><span class="cat">${catNom(a.cat)}</span><h3>${typo(esc(a.titre))}</h3><p>${typo(esc(a.bref.split('. ')[0]))}.</p><div class="pied"><span class="pilule">${typo(esc(a.delai))}</span>${a.video?'<span class="pilule calme">Vidéo</span>':''}<span class="va">Lire →</span></div></div></a>`).join('');
+}
+$('#filtres').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filtre=b.dataset.f;dessinerCatalogue();});
+
+/* ===================== Calcul des délais (CPC, art. 641 et 642) ===================== */
+function paques(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),j=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,j);}
+const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function feries(y,alsace){const p=paques(y),k=d=>d.getMonth()+'-'+d.getDate();const s=new Set(['0-1','4-1','4-8','6-14','7-15','10-1','10-11','11-25',k(plus(p,1)),k(plus(p,39)),k(plus(p,50))]);if(alsace){s.add(k(plus(p,-2)));s.add('11-26');}return s;}
+function ouvrable(d,alsace){while(d.getDay()===0||d.getDay()===6||feries(d.getFullYear(),alsace).has(d.getMonth()+'-'+d.getDate()))d=plus(d,1);return d;}
+function plusMois(d,n){const r=new Date(d.getFullYear(),d.getMonth()+n,1),fin=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(Math.min(d.getDate(),fin));return r;}
+const dateFr=d=>d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/ 1 /,' 1er ');
+function calculer(a){const f=$('#calc-date'),out=$('#calc-out');if(!f||!f.value){return}
+  const [y,m,j]=f.value.split('-').map(Number),d0=new Date(y,m-1,j),alsace=$('#calc-alsace')?.checked,mode=a.calc.modes[$('#calc-mode')?+$('#calc-mode').value:0];
+  let fin,extra='';
+  if(mode[0]==='mois')fin=ouvrable(plusMois(d0,mode[1]),alsace);
+  else if(mode[0]==='jours')fin=ouvrable(plus(d0,mode[1]),alsace);
+  else{fin=plusMois(d0,mode[1]);const mm=fin.getMonth();if(mm>=10||mm<=2){const an=mm>=10?fin.getFullYear()+1:fin.getFullYear();extra=`Cette date tombe pendant la trêve hivernale : en principe, pas d'expulsion avant le 1er avril ${an}.`;}}
+  const auj=new Date();auj.setHours(0,0,0,0);const n=Math.round((fin-auj)/864e5);
+  const reste=n>1?`Il reste ${n} jours.`:n===1?'Il reste 1 jour.':n===0?"C'est aujourd'hui.":`Ce délai est dépassé depuis ${-n} jour${n<-1?'s':''}.`;
+  out.innerHTML=`<small>${typo(esc(a.calc.resultat))}</small><b>${dateFr(fin)}</b><span>${typo(esc(extra||reste))}</span>`;}
+
+/* ===================== Fiche ===================== */
+function dessinerFiche(a){
+  const ong=[['acte',"L'acte"],['procedure','La procédure'],['options','Vos options'],['contester',a.contester.onglet],['avocat','Avocat'],...(a.bareme?[['bareme','Barème']]:[]),['frais','Frais'],['risques','Risques'],['delais','Délais']];
+  const calc=a.calc?`<div class="calc console"><h3>${typo('Calculez votre date')}</h3>
+      <label for="calc-date">${typo(esc(a.calc.question))}</label>
+      <div class="ligne"><input type="date" id="calc-date">${a.calc.modes.length>1?`<select id="calc-mode" aria-label="Délai applicable">${a.calc.modes.map((m,i)=>`<option value="${i}">${typo(esc(m[2]))}</option>`).join('')}</select>`:''}
+      ${a.calc.modes[0][0]!=='treve'?`<label class="coche" for="calc-alsace"><input type="checkbox" id="calc-alsace"> ${typo("J'habite en Alsace ou en Moselle")}</label>`:''}</div>
+      <output id="calc-out" for="calc-date"></output>
+      <p class="mention">${typo(a.calc.modes[0][0]==='treve'?"Estimation. Le juge a pu réduire ou supprimer le délai de 2 mois, et la trêve hivernale connaît des exceptions. La date écrite sur votre acte fait foi.":"Estimation selon les articles 641 et 642 du code de procédure civile : si le délai finit un samedi, un dimanche ou un jour férié, il est reporté au premier jour ouvrable suivant. La date écrite sur votre acte fait foi.")}</p></div>`:'';
+  const film=a.video?`<figure class="film"><video controls preload="metadata" playsinline poster="${a.video.poster}" aria-label="${esc(a.video.titre)}"><source src="${a.video.src}" type="video/mp4"></video><figcaption>${typo(esc('La vidéo récap · '+a.video.duree+' · sous-titrée, sans voix'))}</figcaption></figure>`:'';
+  $('#fiche').innerHTML=`
+  <div class="console entete${a.video?' avec-video':''}">
+    <div class="tete"><div class="ligne"><span class="badge code">${a.code}</span><span class="cat">${catNom(a.cat)}</span></div>
+      <h1>${typo(esc(a.titre))}</h1><p class="bref">${typo(esc(a.bref))}</p>${a.video?'':`<p class="video-bientot">${typo('Vidéo récap à venir')}</p>`}</div>
+    ${film}
+    <div class="cadran" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC83D"/><stop offset="1" stop-color="#E8432F"/></linearGradient></defs><circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="9"/><circle class="arc" cx="60" cy="60" r="54" fill="none" stroke="url(#cg)" stroke-width="9" stroke-linecap="round"/></svg><div><b>${typo(esc(a.cadran[0]))}</b><span>${typo(esc(a.cadran[1]))}</span></div></div>
+    <div class="reperes">${a.reperes.map(r=>`<div class="repere"><small>${typo(esc(r[0]))}</small><b>${typo(esc(r[1]))}</b><span>${typo(esc(r[2]))}</span></div>`).join('')}</div>
+  </div>
+  <nav class="onglets" aria-label="Sections de la fiche"><div class="rail glass">${ong.map(o=>`<button type="button" data-vers="s-${o[0]}">${typo(esc(o[1]))}</button>`).join('')}</div></nav>
+  <div class="colonnes">
+   <div class="pile">
+    <article class="sec glass" id="s-acte"><small>${typo('Ce que vous tenez entre les mains')}</small><h2>${typo("L'acte")}</h2>${paras(a.acte.texte)}<p class="astuce">${typo("Un mot souligné en pointillé ? Touchez-le pour lire sa définition.")}</p>
+      <div class="chercher-acte">${a.acte.chercher.map(c=>`<div><b>${typo(esc(c[0]))}</b><span>${typo(esc(c[1]))}</span></div>`).join('')}</div></article>
+    <article class="sec glass" id="s-procedure"><small>${typo('Dans quel ordre les choses se passent')}</small><h2>La procédure</h2>
+      <ol class="frise">${a.etapes.map(e=>`<li class="${e[3]?'ici':''}"><span class="quand">${typo(esc(e[0]))}</span><b>${typo(esc(e[1]))}</b>${e[2]?`<p>${riche(e[2])}</p>`:''}</li>`).join('')}</ol></article>
+    <article class="sec glass" id="s-options"><small>Ce que vous pouvez faire</small><h2>Vos options</h2>
+      <div class="options">${a.options.map(o=>`<div class="option ${o[3]?'fort':''}"><small>${typo(esc(o[0]))}</small><b>${typo(esc(o[1]))}</b><p>${riche(o[2])}</p></div>`).join('')}</div></article>
+    <article class="sec glass" id="s-contester"><small>${typo('Pas à pas')}</small><h2>${typo(esc(a.contester.titre))}</h2><p>${riche(a.contester.intro)}</p>
+      <ol class="pas">${a.contester.pas.map(p=>`<li><b>${typo(esc(p[0]))}</b><p>${riche(p[1])}</p>${p[2]?`<span class="alerte">${typo(esc(p[2]))}</span>`:''}</li>`).join('')}</ol>
+      <div class="note">${points(a.contester.apres)}</div></article>
+    <article class="sec glass" id="s-avocat"><small>Faut-il un avocat ?</small><h2>Avocat</h2>${points(a.avocat)}</article>
+    ${a.bareme?`<article class="sec glass" id="s-bareme"><small>Les montants</small><h2>${typo(esc(a.bareme.titre))}</h2><p>${typo(esc(a.bareme.intro))}</p><div class="defile" style="margin-top:14px"><table class="tableau"><thead><tr><th>Tranche du salaire mensuel</th><th>Part saisissable</th><th>Saisie maximale cumulée</th></tr></thead><tbody>${a.bareme.lignes.map(l=>`<tr><td>${typo(esc(l[0]))}</td><td>${typo(esc(l[1]))}</td><td>${typo(esc(l[2]))}</td></tr>`).join('')}</tbody></table></div></article>`:''}
+    <article class="sec glass" id="s-frais"><small>${typo("Ce qu'il faut prévoir")}</small><h2>Frais</h2>
+      <div class="defile"><table class="tableau"><thead><tr><th>Poste</th><th>Montant</th><th>À savoir</th></tr></thead><tbody>${a.frais.map(f=>`<tr><td>${typo(esc(f[0]))}</td><td>${typo(esc(f[1]))}</td><td>${riche(f[2])}</td></tr>`).join('')}</tbody></table></div></article>
+    <article class="sec glass" id="s-risques"><small>Si rien ne change</small><h2>Risques et conséquences</h2>
+      <div class="duo"><div><h3>Les risques</h3><ul>${a.risques.map(r=>`<li>${riche(r)}</li>`).join('')}</ul></div><div><h3>Les conséquences</h3><ul>${a.consequences.map(r=>`<li>${riche(r)}</li>`).join('')}</ul></div></div></article>
+    <article class="sec glass" id="s-delais"><small>${typo('Les dates à ne pas manquer')}</small><h2>Délais</h2>
+      <div class="delais">${a.delais.map(d=>`<div><b>${typo(esc(d[0]))}</b><span>${typo(esc(d[1]))}</span></div>`).join('')}</div>${calc}</article>
+   </div>
+   <aside class="bord">
+    <div class="todo glass"><h2>Mes prochaines étapes</h2><ul>${a.todo.map((x,i)=>`<li><label for="todo-${i}"><input type="checkbox" id="todo-${i}" data-i="${i}"><span>${typo(esc(x))}</span></label></li>`).join('')}</ul><div class="jauge" aria-hidden="true"><i></i></div></div>
+    <div class="secours console"><h2>${typo("Besoin d'en parler ?")}</h2><div class="gros">30 39</div><p>${typo("Point-justice : appel gratuit, information sur vos droits.")}</p></div>
+    <details class="sources glass"><summary>Sources de la fiche</summary><ul>${a.sources.map(s=>`<li>${s[1]?`<a href="${s[1]}" target="_blank" rel="noopener">${typo(esc(s[0]))}</a>`:typo(esc(s[0]))}</li>`).join('')}</ul><p style="margin-top:10px">${typo('Fiche vérifiée le 14 décembre 2026.')}</p></details>
+   </aside>
+  </div>`;
+  /* onglets */
+  $$('.onglets button').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.vers).scrollIntoView({behavior:'smooth',block:'start'})));
+  if('IntersectionObserver'in window){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){$$('.onglets button').forEach(b=>b.classList.toggle('actif',b.dataset.vers===e.target.id));const act=$('.onglets button.actif');if(act){const rail=act.parentElement;rail.scrollTo({left:act.offsetLeft-rail.clientWidth/2+act.clientWidth/2,behavior:'smooth'});}}})},{rootMargin:'-140px 0px -60% 0px'});$$('.sec').forEach(s=>io.observe(s));}
+  /* cases à cocher */
+  const cle='aec.todo.'+a.code,etat=stock.get(cle,[]);const maj=()=>{const cs=$$('.todo input');$('.todo .jauge i').style.width=(cs.filter(c=>c.checked).length/cs.length*100)+'%';};
+  $$('.todo input').forEach(c=>{c.checked=!!etat[c.dataset.i];c.addEventListener('change',()=>{etat[c.dataset.i]=c.checked;stock.set(cle,etat);maj();});});maj();
+  /* calcul */
+  if(a.calc){const d=new Date(),f=$('#calc-date');f.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;['#calc-date','#calc-mode','#calc-alsace'].forEach(s=>$(s)?.addEventListener('input',()=>calculer(a)));calculer(a);}
+}
+
+/* ===================== Lexique et définitions ===================== */
+function dessinerLexique(){const q=norm($('#lex-q').value);$('#lex').innerHTML=LEXIQUE.filter(([m,d])=>!q||norm(m+' '+d).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([m,d])=>`<div class="glass"><dt>${typo(esc(m.charAt(0).toUpperCase()+m.slice(1)))}</dt><dd>${typo(esc(d))}</dd></div>`).join('')||`<p>${typo('Aucun mot ne correspond.')}</p>`;}
+$('#lex-q').addEventListener('input',dessinerLexique);
+document.addEventListener('click',e=>{const t=e.target.closest('.term');if(t){const [m,d]=LEX.get(t.dataset.term);$('#bulle-t').textContent=typo(m.charAt(0).toUpperCase()+m.slice(1));$('#bulle-d').textContent=typo(d);$('#bulle').hidden=false;return;}if(!e.target.closest('#bulle')||e.target.id==='bulle-x')$('#bulle').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#bulle').hidden=true;if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('term')){e.preventDefault();e.target.click();}});
+
+/* ===================== Navigation ===================== */
+function route(){const h=location.hash.slice(1).toLowerCase(),a=dispo.find(x=>x.code.toLowerCase()===h);
+  $('#vue-accueil').hidden=!!a||h==='lexique';$('#vue-fiche').hidden=!a;$('#vue-lexique').hidden=h!=='lexique';$('#bulle').hidden=true;
+  if(a){dessinerFiche(a);document.title=a.code+' · '+a.titre+' · Acte en clair';window.scrollTo({top:0,behavior:'instant'});}
+  else if(h==='lexique'){dessinerLexique();document.title='Lexique · Acte en clair';window.scrollTo({top:0,behavior:'instant'});}
+  else{document.title='Acte en clair';if(h==='aide')$('#bloc-aide').scrollIntoView();else window.scrollTo({top:0,behavior:'instant'});}}
+window.addEventListener('hashchange',route);
+const bt=$('#taille');function taille(on){document.documentElement.classList.toggle('grand',on);bt.setAttribute('aria-pressed',on);bt.textContent=on?'A−':'A+';bt.title=on?'Réduire le texte':'Agrandir le texte';}
+bt.addEventListener('click',()=>{const on=!document.documentElement.classList.contains('grand');taille(on);stock.set('aec.grand',on);});
+taille(stock.get('aec.grand',false));
+(function(){const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});let n;while(n=w.nextNode()){const t=typo(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t;}})();
+dessinerCatalogue();route();
+</script>
+</body>
+</html>
